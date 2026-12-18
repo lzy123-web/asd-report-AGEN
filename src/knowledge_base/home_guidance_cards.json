@@ -1,0 +1,58 @@
+[
+  {
+    "ref_id": "Ref-HOME_01",
+    "title": "短时分段专注力互动游戏（持续注意支持）",
+    "citation_meta": "儿童发展与家庭康复通用指引 · 持续注意力维",
+    "relevant_dimensions": ["sustained_attention"],
+    "key_evidence_summary": "将需要持续专注的互动游戏拆分为 3–5 分钟一小段，中间穿插 1 分钟肢体伸展或正向鼓励；当孩子出现漏看或走神时，采用温和的视觉/口头提示重新引导，而非催促或责备，有助于逐步延长有效注意时长。"
+  },
+  {
+    "ref_id": "Ref-HOME_02",
+    "title": "低干扰视觉环境与渐进式视觉搜寻练习（感知加工支持）",
+    "citation_meta": "儿童发展与家庭康复通用指引 · 感知加工效率维",
+    "relevant_dimensions": ["perceptual_efficiency"],
+    "key_evidence_summary": "日常互动时尽量保持桌面和视觉背景简洁，减少同时出现的多余声光干扰；可通过‘找不同、按颜色/方位拍卡片、放慢节奏的打地鼠或接球’等游戏，先确保孩子看清并从容作答，再循序渐进加快节拍。"
+  },
+  {
+    "ref_id": "Ref-HOME_03",
+    "title": "‘先停顿再动作’规则映射与手眼协调游戏（认知-运动整合支持）",
+    "citation_meta": "儿童发展与家庭康复通用指引 · 认知-运动整合维",
+    "relevant_dimensions": ["cognitive_motor_integration"],
+    "key_evidence_summary": "在存在按错方向或冲动抢按倾向时，可采用‘看一看—指一指—按下去’三步小口令，结合红绿灯停走游戏、方向卡片配对拍手或简单积木拼搭，先稳固‘方位→动作’的准确映射，再逐步提高反应速度。"
+  },
+  {
+    "ref_id": "Ref-HOME_04",
+    "title": "节律化双侧协调与情绪平稳过渡训练（脑功能协同与稳定性支持）",
+    "citation_meta": "儿童发展与家庭康复通用指引 · 脑功能协同与稳定性维",
+    "relevant_dimensions": ["functional_coordination"],
+    "key_evidence_summary": "规律的节奏类活动（如跟节拍拍手、轮流抛接球、简单韵律操）有助于提升动作节奏稳定性与跨脑区协调；游戏失误后家长保持平稳微笑并给予‘没关系，我们再来一次’的即时安抚，能有效减少连续失误带来的挫败感。"
+  },
+  {
+    "ref_id": "Ref-HOME_05",
+    "title": "优势强化与过程表扬原则（家庭正向激励）",
+    "citation_meta": "儿童发展与家庭康复通用指引 · 通用正向支持",
+    "relevant_dimensions": ["sustained_attention", "perceptual_efficiency", "cognitive_motor_integration", "functional_coordination", "gross_motor_laterality", "resting_baseline"],
+    "key_evidence_summary": "优先具体表扬孩子在游戏中的投入过程和进步细节（如‘刚才你一直看着屏幕很认真’‘这次方向看得很准’），避免贴标签或与他人横向比较，保护孩子参与互动游戏的内在兴趣与自信心。"
+  },
+  {
+    "ref_id": "Ref-HOME_06",
+    "title": "采集状态回顾与跨场景综合观察建议（信号受扰/复测指引）",
+    "citation_meta": "儿童发展与家庭康复通用指引 · 测量可靠性说明",
+    "relevant_dimensions": ["signal_quality"],
+    "key_evidence_summary": "儿童佩戴脑电帽时的头动、眨眼、困倦或环境陌生感均可能影响单次脑电记录质量。若本次信号存在明显干扰，建议结合孩子在家庭与课堂中的日常表现综合看待，并在孩子充分休息、状态放松时再择机复测。"
+  },
+  {
+    "ref_id": "Ref-HOME_07",
+    "title": "趣味镜像模仿与左右手交替大动作游戏（粗大运动与偏侧协调支持）",
+    "citation_meta": "儿童发展与家庭康复通用指引 · 粗大运动与偏侧化维",
+    "relevant_dimensions": ["gross_motor_laterality"],
+    "key_evidence_summary": "可通过‘镜子小游戏’、左右手交替拍气球、双手轮流抓握沙包或简单模仿操等互动，从大肌肉单侧动作过渡到双侧协调动作；示范时面对面放慢速度并配合清晰口令（如‘举左手、举右手’），有助于巩固运动规划与左右侧协调。"
+  },
+  {
+    "ref_id": "Ref-HOME_08",
+    "title": "安静放松呼吸与感官过渡小仪式（静息状态与情绪调节支持）",
+    "citation_meta": "儿童发展与家庭康复通用指引 · 静息态基线维",
+    "relevant_dimensions": ["resting_baseline"],
+    "key_evidence_summary": "在进入学习或互动游戏前，可与孩子进行 1–2 分钟的‘吹泡泡深呼吸’或轻柔音乐安静注视练习，帮助身心从兴奋或紧张状态平稳过渡到放松警觉状态，也为后续任务投入打下良好基础。"
+  }
+]

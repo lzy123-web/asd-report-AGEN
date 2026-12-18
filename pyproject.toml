@@ -1,0 +1,9 @@
+[project]
+name = "asd-eeg-agent"
+version = "0.1.0"
+description = "Real-time Game-based EEG Multimodal Assessment & Trustworthy Multi-Agent Report Generation System for ASD Children"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

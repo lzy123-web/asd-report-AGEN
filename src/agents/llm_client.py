@@ -1,0 +1,174 @@
+"""Unified OpenAI-compatible LLM client (DeepSeek API default, zero-code-change local vLLM/Ollama switch)."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Type, TypeVar
+
+from openai import OpenAI
+from pydantic import BaseModel
+
+
+T = TypeVar("T", bound=BaseModel)
+
+
+def load_dotenv_file(env_path: str | Path | None = None) -> None:
+    """Load KEY=VALUE pairs from local .env without overriding already-set env vars."""
+    path = Path(env_path) if env_path else Path(__file__).resolve().parents[2] / ".env"
+    if not path.exists():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        k = k.strip()
+        v = v.strip().strip('"').strip("'")
+        if k and k not in os.environ:
+            os.environ[k] = v
+
+
+@dataclass
+class LLMCallMetric:
+    agent_name: str
+    model: str
+    latency_sec: float
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
+
+
+def _extract_json_block(text: str) -> str:
+    """Robustly extract a JSON object string from LLM output (handles markdown fences)."""
+    s = text.strip()
+    m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", s, flags=re.DOTALL)
+    if m:
+        return m.group(1)
+    start = s.find("{")
+    end = s.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return s[start : end + 1]
+    return s
+
+
+class UnifiedLLMClient:
+    """OpenAI-compatible structured JSON client targeting DeepSeek API or local vLLM/Ollama."""
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        base_url: str | None = None,
+        model: str | None = None,
+        temperature: float = 0.1,
+        max_tokens: int = 8192,
+        timeout_sec: float = 180.0,
+        disable_thinking: bool = True,
+    ) -> None:
+        load_dotenv_file()
+        self.api_key = api_key or os.environ.get("DEEPSEEK_API_KEY", "")
+        self.base_url = base_url or os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
+        self.model = model or os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
+        self.temperature = temperature
+        self.max_tokens = max_tokens
+        self.timeout_sec = timeout_sec
+        self.disable_thinking = disable_thinking
+        self.metrics: list[LLMCallMetric] = []
+
+        if not self.api_key:
+            raise ValueError("Missing DEEPSEEK_API_KEY in environment or .env file.")
+
+        self._client = OpenAI(api_key=self.api_key, base_url=self.base_url, timeout=self.timeout_sec)
+
+    def call_json(
+        self,
+        agent_name: str,
+        system_prompt: str,
+        user_prompt: str,
+        response_model: Type[T],
+        max_retries: int = 2,
+    ) -> T:
+        """Invoke LLM with JSON mode and validate output strictly against a Pydantic schema."""
+        schema_str = json.dumps(response_model.model_json_schema(), ensure_ascii=False)
+        full_system = (
+            f"{system_prompt}\n\n"
+            "【严格输出格式要求】\n"
+            "你必须且只能返回一个合法的 JSON 对象（不要输出任何额外说明文字或 Markdown 标题），"
+            "该 JSON 必须严格符合以下 JSON Schema：\n"
+            f"{schema_str}"
+        )
+
+        last_err: Exception | None = None
+        messages: list[dict[str, str]] = [
+            {"role": "system", "content": full_system},
+            {"role": "user", "content": user_prompt},
+        ]
+
+        for attempt in range(max_retries + 1):
+            t0 = time.perf_counter()
+            try:
+                kwargs: dict[str, Any] = {
+                    "model": self.model,
+                    "messages": messages,
+                    "temperature": self.temperature,
+                    "max_tokens": self.max_tokens,
+                }
+                if self.disable_thinking:
+                    kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
+                resp = self._client.chat.completions.create(**kwargs)
+                dt = time.perf_counter() - t0
+                choice = resp.choices[0]
+                content = choice.message.content or ""
+                if not content.strip():
+                    raise ValueError(f"Empty content from model (finish_reason={choice.finish_reason})")
+                usage = resp.usage
+                self.metrics.append(
+                    LLMCallMetric(
+                        agent_name=agent_name,
+                        model=self.model,
+                        latency_sec=round(dt, 3),
+                        prompt_tokens=int(usage.prompt_tokens) if usage else 0,
+                        completion_tokens=int(usage.completion_tokens) if usage else 0,
+                        total_tokens=int(usage.total_tokens) if usage else 0,
+                    )
+                )
+                cleaned = _extract_json_block(content)
+                data = json.loads(cleaned)
+                return response_model.model_validate(data)
+            except Exception as exc:
+                last_err = exc
+                if attempt < max_retries:
+                    messages.append(
+                        {
+                            "role": "user",
+                            "content": f"上一次输出的 JSON 校验失败（错误: {str(exc)[:300]}）。请修正并仅返回严格符合 Schema 的完整 JSON 对象。",
+                        }
+                    )
+                    time.sleep(1.0)
+                else:
+                    raise RuntimeError(f"Agent '{agent_name}' failed after {max_retries + 1} attempts: {last_err}") from exc
+
+        raise RuntimeError(f"Unexpected retry loop exit for {agent_name}: {last_err}")
+
+    def get_usage_summary(self) -> dict[str, Any]:
+        return {
+            "model": self.model,
+            "base_url": self.base_url,
+            "n_calls": len(self.metrics),
+            "total_latency_sec": round(sum(m.latency_sec for m in self.metrics), 3),
+            "total_prompt_tokens": sum(m.prompt_tokens for m in self.metrics),
+            "total_completion_tokens": sum(m.completion_tokens for m in self.metrics),
+            "total_tokens": sum(m.total_tokens for m in self.metrics),
+            "per_agent": [
+                {
+                    "agent": m.agent_name,
+                    "latency_sec": m.latency_sec,
+                    "total_tokens": m.total_tokens,
+                }
+                for m in self.metrics
+            ],
+        }

@@ -1,0 +1,93 @@
+{
+  "schema_version": "1.0",
+  "sources": {
+    "Ref-PMID_25374034": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/25374034/",
+      "title": "EEG theta and beta power spectra in adolescents with ADHD versus adolescents with ASD + ADHD.",
+      "doi": "10.1007/s00787-014-0632-x",
+      "source_scope": "pubmed_abstract",
+      "population": "33 名 ADHD 青少年与 20 名 ASD 合并 ADHD 青少年。",
+      "task_or_state": "清醒闭眼静息、睁眼静息、oddball 任务；另考察 d2 注意测验。",
+      "measurements": ["EEG theta 和 beta 功率", "d2 注意测验成绩"],
+      "findings": ["睁眼和任务条件下，ADHD 组绝对 theta 活动高于 ASD 合并 ADHD 组。", "仅 ADHD 组观察到睁眼 theta 增高与注意测验成绩降低相关。"],
+      "scope_limits": ["比较的是两个临床组，不是 ASD 单独组对典型发育组。", "未检验 R3 任务中的个体 theta/beta 比值是否反映注意能力。"]
+    },
+    "Ref-PMID_27199719": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27199719/",
+      "title": "Decreased Modulation of EEG Oscillations in High-Functioning Autism during a Motor Control Task",
+      "doi": "10.3389/fnhum.2016.00198",
+      "source_scope": "pubmed_abstract",
+      "population": "25 名原文称 high-functioning ASD 的儿童与 33 名对照儿童。",
+      "task_or_state": "工具使用动作的哑剧式模仿，任务态 EEG。",
+      "measurements": ["左中央 beta 事件相关去同步（ERD）", "左顶叶 alpha ERD"],
+      "findings": ["在该任务中，ASD 组左中央 beta 和左顶叶 alpha ERD 均比对照组小。"],
+      "scope_limits": ["动作模仿任务与 R3 按键游戏不是同一任务。", "未验证可依据单个儿童在 R3 的 ERD 做临床推断。"]
+    },
+    "Ref-PMID_27299750": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/27299750/",
+      "title": "P300 amplitude and latency in autism spectrum disorder: a meta-analysis.",
+      "doi": "10.1007/s00787-016-0880-z",
+      "source_scope": "pubmed_abstract",
+      "population": "32 项研究，合计 407 名 ASD 参与者与 457 名典型发育对照。",
+      "task_or_state": "纳入多种 ERP 实验，含 oddball 任务的亚组分析。",
+      "measurements": ["P3a/P3b 的波幅和潜伏期"],
+      "findings": ["ASD 组 P3b 波幅较低，合并标准化均数差为 −0.505。", "未发现 P3b 潜伏期、P3a 波幅或 P3a 潜伏期的组间差异。"],
+      "scope_limits": ["P3b 波幅的结果不能替代 P3a 或潜伏期结果。", "组间效应不能用于确诊或解释单次 R3 评估。"]
+    },
+    "Ref-PMID_31204192": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31204192/",
+      "title": "Association of inattention with slow-spindle density in sleep EEG of children with attention deficit-hyperactivity disorder",
+      "doi": "10.1016/j.braindev.2019.05.004",
+      "source_scope": "pubmed_abstract",
+      "population": "21 名 ADHD 儿童（分 ADHD 单独、ADHD 合并 ASD 两亚组）与 18 名年龄匹配的典型发育儿童。",
+      "task_or_state": "二期睡眠 EEG；另用清醒的持续操作测验（CPT）测量注意表现。",
+      "measurements": ["CPT 反应时变异性", "二期睡眠 12–14 Hz 纺锤活动", "额区 12 Hz 纺锤相对功率"],
+      "findings": ["在 CPT 中，两个临床亚组的反应时变异与典型发育儿童存在显著差异；摘要未给出差异方向。", "额区 12 Hz 纺锤功率比例在 ADHD 组更高，ADHD 合并 ASD 亚组尤其明显。", "12 Hz 纺锤比例与 CPT 反应时变异呈显著相关。"],
+      "scope_limits": ["只支持该 CPT 群体背景，未验证 CPT 反应时变异与本项目 R3 的 RT CV 可互换。", "未测试 R3 个体表现、任务态额中央 TBR 或 Beta 相对功率；相关不等于个体因果解释。"]
+    },
+    "Ref-PMID_31566907": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31566907/",
+      "title": "Increased Intra-Subject Variability of Reaction Times and Single-Trial Event-Related Potential Components in Children With Autism Spectrum Disorder",
+      "doi": "10.1002/aur.2210",
+      "source_scope": "pubmed_abstract",
+      "population": "ASD 儿童与典型发育儿童。",
+      "task_or_state": "情绪性抑制控制任务。",
+      "measurements": ["个体内部试次间反应时变异", "单试次 N200/N170 波幅或潜伏期的变异"],
+      "findings": ["在该任务中，ASD 组反应时和部分单试次 ERP 指标的变异高于典型发育组。"],
+      "scope_limits": ["不是睡眠研究，也不是 R3 游戏。", "组间比较不证明哪个儿童的游戏反应具有临床异常。"]
+    },
+    "Ref-PMID_32763271": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/32763271/",
+      "title": "Mu rhythm separation from the mix with alpha rhythm: Principal component analyses and factor topography.",
+      "doi": "10.1016/j.jneumeth.2020.108892",
+      "source_scope": "pubmed_abstract",
+      "population": "摘要未说明本实验参与者的具体临床分组。",
+      "task_or_state": "睁眼和闭眼基线，与闭眼运动想象。",
+      "measurements": ["采用主成分分析区分相同频段的 mu 与 alpha EEG 活动", "比较不同头皮部位的活动和去同步"],
+      "findings": ["所提方法提取的 mu 功率主要位于感觉运动区。", "运动想象中 mu 抑制主要见于额、中央区，alpha 抑制主要见于顶、枕区。"],
+      "scope_limits": ["这是一项区分 mu 和 alpha 的方法研究，不是 R3 能力或 ASD 个体判定的验证。"]
+    },
+    "Ref-PMID_33619425": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/33619425/",
+      "title": "Efficacy of neurofeedback as a treatment modality for children in the autistic spectrum.",
+      "doi": "10.1186/s42269-021-00501-5",
+      "source_scope": "pubmed_abstract",
+      "population": "摘要报告 42 名接受神经反馈的 ASD 儿童。",
+      "task_or_state": "多次神经反馈训练，以及训练前后测量。",
+      "measurements": ["theta/beta 比值", "训练前后认知与行为相关结果"],
+      "findings": ["作者报告训练过程中 theta/beta 比值下降，并报告部分认知和行为指标相对训练前改善。"],
+      "scope_limits": ["摘要主要报告训练前后比较，不能以该摘要证明个体 R3 TBR 的机制或为单个儿童制定治疗。"]
+    },
+    "Ref-PMID_37187423": {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37187423/",
+      "title": "Genetic Overlap Between Midfrontal Theta Signals and Attention-Deficit/Hyperactivity Disorder and Autism Spectrum Disorder in a Longitudinal Twin Cohort.",
+      "doi": "10.1016/j.biopsych.2023.05.006",
+      "source_scope": "pubmed_abstract",
+      "population": "纵向双生子样本 566 人（283 对）；儿童期和成年早期测 ADHD 和 ASD 特征。",
+      "task_or_state": "成年早期在箭头 flanker 任务中测 EEG。",
+      "measurements": ["额中 theta 相位的跨试次变异", "反应时变异", "错误正成分 Pe"],
+      "findings": ["成年 theta 相位变异与反应时变异、儿童和成人阶段 ADHD 特征呈表型及遗传正相关。", "Pe 波幅与两个阶段的 ADHD 和 ASD 特征呈表型及遗传负相关。"],
+      "scope_limits": ["成年早期 flanker 任务中的 theta 相位变异并不是儿童 R3 游戏 TBR；不支持个体诊断。"]
+    }
+  }
+}

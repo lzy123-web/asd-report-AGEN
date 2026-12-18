@@ -1,0 +1,31 @@
+# Secrets & local environment
+.env
+*.key
+*DP-key*
+
+# Python & caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# Large generated outputs, raw EEG, local neural weights, & temporary bundles
+outputs/*
+!outputs/phase1/
+outputs/phase1/*
+!outputs/phase1/r3_td_normative_model.json
+!outputs/phase2/
+outputs/phase2/*
+!outputs/phase2/asd_eeg_pubmed_corpus.jsonl
+models/
+*.edf
+*.set
+*.fdt
+*.npy
+work2/*.zip
+
+# Internal draft memos (keep neutral technical reports & phase docs tracked)
+docs/phd_progress_briefing.md
+docs/undergrad_task_brief.md
+src/agents/export_undergrad_handoff.py

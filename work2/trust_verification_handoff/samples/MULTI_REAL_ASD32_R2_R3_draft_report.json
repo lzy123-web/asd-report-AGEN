@@ -1,0 +1,394 @@
+{
+  "schema_version": "1.0.0",
+  "case_id": "MULTI_REAL_ASD32_R2_R3",
+  "completed_tasks": [
+    "R2",
+    "R3"
+  ],
+  "model_used": "deepseek-v4-pro",
+  "revision_round": 0,
+  "professional_view": {
+    "title": "认知-运动游戏脑电评估专业报告（R2/R3）",
+    "executive_summary_zh": "本次记录整体信号质量评分 90.0/100（可靠度等级：moderate），坏导电极 0 个，无伪迹有效时段占比 84.8%，累计有效刺激锁时试次 32 次 [E-01][E-02][E-03][E-04]。在可评估的四个维度中，持续注意力与感知加工效率的脑电和行为指标总体处于 TD 常模参考区间内；认知-运动整合维度出现跨模态分歧，游戏行为明显偏弱而头皮脑电指标接近常模；脑功能协同与反应稳定性维度则显示脑电与行为均低于 TD 常模参考区间。需要特别说明的是，R2 任务有效刺激锁时试次仅 9 次，导致部分 P300 与跨试次一致性指标未纳入分析 [E-13][E-14][E-15][E-34]，相关结论的 EEG 置信度受限。",
+    "signal_quality_and_scope_statement_zh": "本次记录整体信号质量评分 90.0/100（可靠度等级：moderate），坏导电极 0 个，无伪迹有效时段占比 84.8%，累计有效刺激锁时试次 32 次 [E-01][E-02][E-03][E-04]。R2 任务有效刺激锁时试次仅 9 次，低于 15 次阈值，导致 P300 与跨试次神经响应一致性指标未纳入分析 [E-13][E-14][E-15][E-34]；R2 错后减速效应因错后试次不足（1<5）未启用 [E-37]，R3 错后减速效应因错后试次不足（8<5）未启用 [E-70]。由于整体信号质量为 moderate，各维度脑电指标的解释应保留适度不确定性。",
+    "dimension_sections": [
+      {
+        "dimension_key": "sustained_attention",
+        "dimension_name_zh": "持续注意力与任务警觉",
+        "confidence_level": "moderate",
+        "cross_modal_status": "concordant_typical",
+        "quantitative_summary_zh": "R2 额中央 TBR 2.0185 与 R3 额中央 TBR 2.176 均处于 TD 常模参考区间内 [E-05][E-38]；R2 游戏漏报率 0.0833 与 R3 游戏漏报率 0.0312 均处于 TD 常模参考区间内 [E-10][E-43]。但 R3 枕顶区任务态 Alpha 相对功率 0.05362 显著低于 TD 常模参考区间 [E-41]，R3 任务进程 TBR 变化斜率 0.22816 显著高于 TD 常模参考区间 [E-42]，R3 前后半段正确率漂移 -0.1875 显著低于 TD 常模参考区间 [E-45]。",
+        "neuro_behavior_interpretation_zh": "持续注意力维度的脑电与游戏行为指标总体均处于 TD 常模参考区间内，跨模态一致。但 R3 枕顶区任务态 Alpha 相对功率显著偏低 [E-41]、TBR 时间斜率显著偏高 [E-42] 以及前后半段正确率漂移显著 [E-45]，提示在任务后期可能存在警觉维持或注意资源分配的波动。既往研究提示 ASD 群体在持续注意任务中可表现出 alpha ERD 减弱与 P3 波幅降低等特征 [Ref-PMID_40293887]，但本案例 TBR 未显示明显升高，与部分文献中 TBR 升高可区分高低功能 ASD 的发现不完全一致 [Ref-PMID_37096354]。由于整体信号质量为 moderate，且 R2 有效试次较少，该维度结论应保留适度不确定性。",
+        "cited_evidence_ids": [
+          "E-05",
+          "E-06",
+          "E-07",
+          "E-08",
+          "E-09",
+          "E-10",
+          "E-11",
+          "E-12",
+          "E-38",
+          "E-39",
+          "E-40",
+          "E-41",
+          "E-42",
+          "E-43",
+          "E-44",
+          "E-45"
+        ],
+        "cited_ref_ids": [
+          "Ref-PMID_40293887",
+          "Ref-PMID_37096354"
+        ]
+      },
+      {
+        "dimension_key": "perceptual_efficiency",
+        "dimension_name_zh": "感知与信息加工效率",
+        "confidence_level": "moderate",
+        "cross_modal_status": "concordant_typical",
+        "quantitative_summary_zh": "R3 顶区 P300 平均波幅 -0.1539 uV 与峰值波幅 3.056 uV 均处于 TD 常模参考区间内 [E-46][E-47]；R3 中位反应时 1.21 s 与四方位反应时离散度 0.1248 s 均处于 TD 常模参考区间内 [E-51][E-52]。但 R3 顶区 P300 半面积潜伏期 520 ms 显著长于 TD 常模参考区间 [E-48]。R2 枕顶区刺激后 Alpha 瞬态响应 81.278% 处于 TD 常模参考区间内 [E-16]。",
+        "neuro_behavior_interpretation_zh": "感知与信息加工效率维度的多数脑电与行为指标处于 TD 常模参考区间内，跨模态总体一致。但 R3 顶区 P300 半面积潜伏期显著延长 [E-48]，提示在 R3 任务下刺激评估或分类速度可能偏慢。既往研究提示 ASD 儿童在视觉刺激早期加工阶段可能表现出注意资源分配降低，但 P300 波幅可接近正常 [Ref-PMID_28542618]；本案例 P300 波幅处于常模区间而潜伏期延长，与部分文献中 ASD 群体 P300 潜伏期延长的发现方向一致 [Ref-PMID_28542618]。需要指出，R2 的 P300 指标因有效试次不足未纳入分析 [E-13][E-14][E-15]，因此该维度的 EEG 证据主要来自 R3，置信度受限。",
+        "cited_evidence_ids": [
+          "E-13",
+          "E-14",
+          "E-15",
+          "E-16",
+          "E-17",
+          "E-18",
+          "E-19",
+          "E-46",
+          "E-47",
+          "E-48",
+          "E-49",
+          "E-50",
+          "E-51",
+          "E-52"
+        ],
+        "cited_ref_ids": [
+          "Ref-PMID_28542618"
+        ]
+      },
+      {
+        "dimension_key": "cognitive_motor_integration",
+        "dimension_name_zh": "认知-运动整合与执行控制",
+        "confidence_level": "moderate",
+        "cross_modal_status": "discordant_behavior_concern_eeg_typical",
+        "quantitative_summary_zh": "R3 运动区 Mu 节律 ERD 20.664% 与 Beta 节律 ERD 11.609% 均处于 TD 常模参考区间内 [E-53][E-54]；R3 额中线 Theta 相对功率 0.17344 轻度低于 TD 常模参考区间 [E-55]。但 R3 游戏综合正确率 0.3438、按键配对正确率 0.3548、错报率 0.625、逆效率分数 3.52 s 均显著偏离 TD 常模参考区间 [E-57][E-58][E-59][E-60]；R2 按键配对正确率 0.9091 显著低于 TD 常模参考区间 [E-25]。",
+        "neuro_behavior_interpretation_zh": "认知-运动整合维度呈现明显的跨模态分歧：R3 游戏行为指标（综合正确率、按键配对正确率、错报率、逆效率分数）均显著偏离 TD 常模参考区间 [E-57][E-58][E-59][E-60]，而头皮脑电的运动区 ERD 与额中线 Theta 事件诱发指标大多处于或接近 TD 常模参考区间 [E-53][E-54][E-56]。这种行为显著偏弱而 EEG 接近常模的模式可能受到非特异性专注波动、局部效应平滑或任务执行策略差异的影响，建议结合行为录像与任务日志进行人工复核。既往研究提示 ASD 群体在运动控制任务中可表现出中央区 ERD 调制减弱 [Ref-PMID_27199719]，但本案例 R3 运动区 ERD 处于常模区间，提示头皮层面的运动准备信号未显示明显异常。由于整体信号质量为 moderate，EEG 指标的解释应保留适度不确定性。",
+        "cited_evidence_ids": [
+          "E-20",
+          "E-21",
+          "E-22",
+          "E-23",
+          "E-24",
+          "E-25",
+          "E-26",
+          "E-27",
+          "E-53",
+          "E-54",
+          "E-55",
+          "E-56",
+          "E-57",
+          "E-58",
+          "E-59",
+          "E-60"
+        ],
+        "cited_ref_ids": [
+          "Ref-PMID_27199719"
+        ]
+      },
+      {
+        "dimension_key": "functional_coordination",
+        "dimension_name_zh": "脑功能协同与反应稳定性",
+        "confidence_level": "moderate",
+        "cross_modal_status": "concordant_concern",
+        "quantitative_summary_zh": "R2 额-顶 Alpha 功能连接 0.0224 与全脑平均 Alpha 连接 0.02882 均显著低于 TD 常模参考区间 [E-29][E-33]；R3 额-顶 Alpha 功能连接 0.02357 与跨半球同源 Alpha 连接 0.04557 均显著高于 TD 常模参考区间 [E-62][E-64]；R3 跨试次顶区神经响应一致性 0.0857 轻度低于 TD 常模参考区间 [E-67]。行为方面，R3 最大连续失误游程 7 次显著高于 TD 常模参考区间 [E-69]，R3 反应时四分位距 0.4301 s 处于 TD 常模参考区间内 [E-68]。",
+        "neuro_behavior_interpretation_zh": "脑功能协同与反应稳定性维度显示脑电与行为均提示低于 TD 常模参考区间，跨模态相互印证。R2 中额-顶与全脑 Alpha 连接显著偏低 [E-29][E-33]，而 R3 中额-顶 Alpha 与跨半球同源 Alpha 连接显著偏高 [E-62][E-64]，提示在不同任务难度下功能连接模式存在明显变化。既往研究提示 ASD 群体在抑制控制任务中可表现出 alpha 频段功能连接降低 [Ref-PMID_33287904]，本案例 R2 的 alpha 连接降低方向与之相符，但 R3 的连接升高提示任务难度或认知负荷可能改变了网络协同模式。R3 最大连续失误游程显著增加 [E-69]，与跨试次神经响应一致性偏低 [E-67] 相互呼应，提示反应稳定性与神经响应一致性可能存在关联。由于整体信号质量为 moderate，且 R2 的跨试次一致性指标未纳入分析 [E-34]，该维度结论应保留适度不确定性。",
+        "cited_evidence_ids": [
+          "E-28",
+          "E-29",
+          "E-30",
+          "E-31",
+          "E-32",
+          "E-33",
+          "E-34",
+          "E-35",
+          "E-36",
+          "E-37",
+          "E-61",
+          "E-62",
+          "E-63",
+          "E-64",
+          "E-65",
+          "E-66",
+          "E-67",
+          "E-68",
+          "E-69",
+          "E-70"
+        ],
+        "cited_ref_ids": [
+          "Ref-PMID_33287904"
+        ]
+      }
+    ],
+    "cross_task_comparison_zh": "R2 与 R3 的难度递进关系值得关注：正确率从 R2 的 0.8333 降至 R3 的 0.3438，跨难度变化 -0.4895 [E-24][E-57][E-71]；中位反应时从 R2 的 1.8167 s 降至 R3 的 1.21 s，跨难度变化 -0.6067 s [E-18][E-51][E-72]；逆效率分数从 R2 的 2.18 s 升至 R3 的 3.52 s，跨难度变化 1.34 s [E-27][E-60][E-73]。额中央 TBR 从 R2 的 2.0185 升至 R3 的 2.176，跨难度变化 0.1575 [E-05][E-38][E-74]。上述变化提示在 R3 更高认知-运动整合要求下，行为效率明显下降，而头皮脑电的 TBR 变化幅度较小，与认知-运动整合维度的跨模态分歧模式一致。",
+    "inactive_or_abstained_disclosure_zh": "本次未采集粗大运动控制与双侧皮层偏侧化、静息态基础脑电节律画像两个维度，暂不评估。此外，以下指标因有效试次不足或错后试次不足而未纳入分析：R2 顶区 P300 平均波幅、峰值波幅、半面积潜伏期 [E-13][E-14][E-15]，R2 跨试次顶区神经响应一致性 [E-34]，R2 错后减速效应 [E-37]，R3 错后减速效应 [E-70]。",
+    "rehabilitation_recommendations_zh": [
+      "持续注意力维度：建议在任务后期引入短时分段与正向提示，以缓解警觉维持波动（参考 [Ref-HOME_01]）。",
+      "认知-运动整合维度：建议采用‘看一看—指一指—按下去’三步小口令与红绿灯停走游戏，先稳固方位到动作的准确映射，再逐步提高反应速度（参考 [Ref-HOME_03]）。",
+      "脑功能协同与反应稳定性维度：建议开展节律化双侧协调活动（如跟节拍拍手、轮流抛接球），并在失误后给予平稳安抚以减少连续失误（参考 [Ref-HOME_04]）。",
+      "鉴于本次信号质量为 moderate 且 R2 有效试次较少，建议在孩子充分休息、状态放松时择机复测，并结合家庭与课堂日常表现综合看待（参考 [Ref-HOME_06]）。"
+    ],
+    "non_diagnostic_disclaimer_zh": "本报告仅反映本次游戏任务下的认知-运动与脑电特征参考，不构成任何临床诊断结论，亦不用于确诊或排除孤独症谱系障碍等疾病。所有结论应结合专业康复师或医师的全面评估综合判断。"
+  },
+  "parent_view": {
+    "title": "给家长的游戏表现反馈报告",
+    "warm_overview_zh": "亲爱的家长，感谢您陪伴孩子完成这次游戏测评。孩子在本次游戏中展现出了不少值得肯定的地方：在需要持续看着屏幕、及时回应的环节里，孩子的投入程度和反应速度整体表现不错，漏看漏答的情况也比较少。我们想先和您一起看到这些闪光点，再温和地聊一聊可以一起努力的方向。",
+    "child_strengths_zh": [
+      "在需要持续专注的环节里，孩子整体表现得比较稳定，漏看漏答的情况不多，说明孩子能够较好地保持对游戏的关注。",
+      "在其中一个游戏环节里，孩子的整体正确率不错，说明孩子对任务规则有一定的理解和掌握。",
+      "孩子的反应速度比较平稳，不同方向之间的反应快慢差异不大，说明孩子的手眼配合基础是有的。",
+      "孩子大脑中与动作准备相关的信号在这次游戏里表现得比较接近一般孩子的水平，说明孩子的动作准备能力没有明显落后。"
+    ],
+    "gentle_focus_areas_zh": [
+      "在难度稍高、需要一边看方向一边快速按键的环节里，孩子按错方向的情况明显增多，正确率有所下降，这可能是任务变难后孩子一时来不及准确判断方向。",
+      "孩子在游戏后半段的表现比前半段有所下滑，可能提示孩子长时间集中注意力后会有些疲劳，需要适当休息和分段进行。",
+      "孩子大脑中与信息加工速度相关的信号显示，孩子对看到的信息进行分类和判断的速度可能稍慢一些，这在高难度任务里会更明显。",
+      "孩子大脑中不同脑区之间的协同配合信号在不同难度下变化较大，同时连续失误的次数偏多，提示孩子在面对挫折或高要求时，反应的稳定性还有提升空间。"
+    ],
+    "home_activity_tips_zh": [
+      "把需要专注的互动游戏拆成 3–5 分钟一小段，中间穿插 1 分钟伸展或鼓励；当孩子走神时，用温和的视觉或口头提示重新引导，而不是催促或责备（参考 [Ref-HOME_01]）。",
+      "当孩子容易按错方向时，可以用‘看一看—指一指—按下去’三步小口令，配合红绿灯停走游戏或方向卡片配对拍手，先练准方向，再慢慢加快速度（参考 [Ref-HOME_03]）。",
+      "多做一些有节奏的双侧协调活动，比如跟节拍拍手、轮流抛接球、简单韵律操；孩子失误后保持微笑并说‘没关系，我们再来一次’，帮助孩子减少连续失误带来的挫败感（参考 [Ref-HOME_04]）。",
+      "多具体表扬孩子的投入过程，比如‘刚才你一直看着屏幕很认真’‘这次方向看得很准’，避免贴标签或和别人比较，保护孩子参与游戏的兴趣和自信心（参考 [Ref-HOME_05]）。"
+    ],
+    "cited_ref_ids": [
+      "Ref-HOME_01",
+      "Ref-HOME_03",
+      "Ref-HOME_04",
+      "Ref-HOME_05"
+    ],
+    "parent_friendly_note_zh": "需要说明的是，这次测评中有一个游戏环节的有效数据比较少，加上孩子在佩戴设备时可能会有头动、眨眼或疲劳等情况，所以部分结果只能作为参考，不能代表孩子的全部能力。建议结合孩子在家和学校的日常表现综合看待，并在孩子状态放松、休息充分时再测一次，这样结果会更稳定（参考 [Ref-HOME_06]）。本报告不用于任何医学诊断，只作为家庭互动和康复参考。"
+  },
+  "all_cited_evidence_ids": [
+    "E-01",
+    "E-02",
+    "E-03",
+    "E-04",
+    "E-13",
+    "E-14",
+    "E-15",
+    "E-34",
+    "E-37",
+    "E-70",
+    "E-05",
+    "E-38",
+    "E-10",
+    "E-43",
+    "E-41",
+    "E-42",
+    "E-45",
+    "E-46",
+    "E-47",
+    "E-51",
+    "E-52",
+    "E-48",
+    "E-16",
+    "E-53",
+    "E-54",
+    "E-55",
+    "E-57",
+    "E-58",
+    "E-59",
+    "E-60",
+    "E-25",
+    "E-56",
+    "E-29",
+    "E-33",
+    "E-62",
+    "E-64",
+    "E-67",
+    "E-69",
+    "E-68",
+    "E-24",
+    "E-71",
+    "E-18",
+    "E-72",
+    "E-27",
+    "E-73",
+    "E-74",
+    "E-06",
+    "E-07",
+    "E-08",
+    "E-09",
+    "E-11",
+    "E-12",
+    "E-39",
+    "E-40",
+    "E-44",
+    "E-17",
+    "E-19",
+    "E-49",
+    "E-50",
+    "E-20",
+    "E-21",
+    "E-22",
+    "E-23",
+    "E-26",
+    "E-28",
+    "E-30",
+    "E-31",
+    "E-32",
+    "E-35",
+    "E-36",
+    "E-61",
+    "E-63",
+    "E-65",
+    "E-66"
+  ],
+  "all_cited_ref_ids": [
+    "Ref-PMID_40293887",
+    "Ref-PMID_37096354",
+    "Ref-PMID_28542618",
+    "Ref-PMID_27199719",
+    "Ref-PMID_33287904",
+    "Ref-HOME_01",
+    "Ref-HOME_03",
+    "Ref-HOME_04",
+    "Ref-HOME_06",
+    "Ref-HOME_05"
+  ],
+  "reference_bibliography": [
+    {
+      "ref_id": "Ref-PMID_40293887",
+      "source_type": "pubmed_literature",
+      "title": "Electrophysiological Abnormalities Associated With Sustained Attention in Children With Attention Deficit Hyperactivity Disorder and Autism Spectrum Disorder.",
+      "citation_meta": "IEEE transactions on neural systems and rehabilitation engineering : a publication of the IEEE Engineering in Medicine and Biology Society, 2025, DOI:10.1109/TNSRE.2025.3564608",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "functional_coordination"
+      ],
+      "key_evidence_summary": "Both ADHD and ASD groups demonstrated attenuated P1 amplitudes during vigilance task and reduced prefrontal theta ERS during inhibitory control.; ASD group exhibited additional impairments: attenuated N2 amplitudes in inhibitory control, reduced P3 amplitudes, weaker alpha ERD across conditions.; ADHD group showed additional deficits in theta ERS.; N2 amplitude and theta ERS during vigilance state significantly correlated with response time measures.; Shared deficits in pr...",
+      "relevance_score": 0.8409
+    },
+    {
+      "ref_id": "Ref-PMID_37096354",
+      "source_type": "pubmed_literature",
+      "title": "Quantitative assessment of cognitive profile and brain asymmetry in the characterization of autism spectrum in children: A task-based EEG study.",
+      "citation_meta": "Proceedings of the Institution of Mechanical Engineers. Part H, Journal of engineering in medicine, 2023, DOI:10.1177/09544119231170683",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "gross_motor_laterality",
+        "resting_baseline"
+      ],
+      "key_evidence_summary": "TBR of LF group significantly higher than HF group during arithmetic task; EEG sub-band spectral powers as indicators for differentiating HF/LF ASD Task-based EEG characteristics can differentiate between LF and HF ASD groups more effectively than behavioral tests alone",
+      "relevance_score": 0.8536
+    },
+    {
+      "ref_id": "Ref-PMID_28542618",
+      "source_type": "pubmed_literature",
+      "title": "Early and late stage processing abnormalities in autism spectrum disorders: An ERP study.",
+      "citation_meta": "PloS one, 2017, DOI:10.1371/journal.pone.0178542",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency"
+      ],
+      "key_evidence_summary": "Significant main effect differences between ASD and TD groups for P100, N100, and P300 components; ASD group showed longer P100 latencies, weaker N100 amplitudes, and larger P300 amplitudes than TD group; Group x Hemisphere interaction for N400 amplitudes (non-significant in simple-effects analyses) Children with ASD may be characterized by lower attention resource allocation and engagement during early stages of processing visual stimuli, but exhibit similar neural respon...",
+      "relevance_score": 0.8357
+    },
+    {
+      "ref_id": "Ref-PMID_27199719",
+      "source_type": "pubmed_literature",
+      "title": "Decreased Modulation of EEG Oscillations in High-Functioning Autism during a Motor Control Task.",
+      "citation_meta": "Frontiers in human neuroscience, 2016, DOI:10.3389/fnhum.2016.00198",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "functional_coordination",
+        "gross_motor_laterality"
+      ],
+      "key_evidence_summary": "27% less left central beta ERD in HFA group compared to controls (p=0.030); 24% less left parietal alpha ERD in HFA group compared to controls (p=0.046); Within HFA group: negative correlation between central ERD attenuation and praxis imitation impairments (r=-0.4; p=0.04); Within HFA group: positive correlation between central ERD attenuation and increased autism severity (r=0.48; p=0.016) Altered modulation of oscillatory activity may be mechanistically involved in moto...",
+      "relevance_score": 0.8383
+    },
+    {
+      "ref_id": "Ref-PMID_33287904",
+      "source_type": "pubmed_literature",
+      "title": "Alpha connectivity and inhibitory control in adults with autism spectrum disorder.",
+      "citation_meta": "Molecular autism, 2020, DOI:10.1186/s13229-020-00400-y",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "functional_coordination"
+      ],
+      "key_evidence_summary": "Reduced alpha-band (8-14 Hz) functional connectivity in ASD group with hub in right inferior frontal gyrus; Decreased connectivity predicted self-reported inhibitory difficulties in daily life; No performance differences on Go/No-go task between groups Adults with ASD exhibit reduced functional brain connectivity during response inhibition, potentially due to impaired top-down suppression via alpha-band synchrony deficits.",
+      "relevance_score": 0.827
+    },
+    {
+      "ref_id": "Ref-HOME_01",
+      "source_type": "home_guidance",
+      "title": "短时分段专注力互动游戏（持续注意支持）",
+      "citation_meta": "儿童发展与家庭康复通用指引 · 持续注意力维",
+      "relevant_dimensions": [
+        "sustained_attention"
+      ],
+      "key_evidence_summary": "将需要持续专注的互动游戏拆分为 3–5 分钟一小段，中间穿插 1 分钟肢体伸展或正向鼓励；当孩子出现漏看或走神时，采用温和的视觉/口头提示重新引导，而非催促或责备，有助于逐步延长有效注意时长。",
+      "relevance_score": 1.0
+    },
+    {
+      "ref_id": "Ref-HOME_03",
+      "source_type": "home_guidance",
+      "title": "‘先停顿再动作’规则映射与手眼协调游戏（认知-运动整合支持）",
+      "citation_meta": "儿童发展与家庭康复通用指引 · 认知-运动整合维",
+      "relevant_dimensions": [
+        "cognitive_motor_integration"
+      ],
+      "key_evidence_summary": "在存在按错方向或冲动抢按倾向时，可采用‘看一看—指一指—按下去’三步小口令，结合红绿灯停走游戏、方向卡片配对拍手或简单积木拼搭，先稳固‘方位→动作’的准确映射，再逐步提高反应速度。",
+      "relevance_score": 1.0
+    },
+    {
+      "ref_id": "Ref-HOME_04",
+      "source_type": "home_guidance",
+      "title": "节律化双侧协调与情绪平稳过渡训练（脑功能协同与稳定性支持）",
+      "citation_meta": "儿童发展与家庭康复通用指引 · 脑功能协同与稳定性维",
+      "relevant_dimensions": [
+        "functional_coordination"
+      ],
+      "key_evidence_summary": "规律的节奏类活动（如跟节拍拍手、轮流抛接球、简单韵律操）有助于提升动作节奏稳定性与跨脑区协调；游戏失误后家长保持平稳微笑并给予‘没关系，我们再来一次’的即时安抚，能有效减少连续失误带来的挫败感。",
+      "relevance_score": 1.0
+    },
+    {
+      "ref_id": "Ref-HOME_06",
+      "source_type": "home_guidance",
+      "title": "采集状态回顾与跨场景综合观察建议（信号受扰/复测指引）",
+      "citation_meta": "儿童发展与家庭康复通用指引 · 测量可靠性说明",
+      "relevant_dimensions": [
+        "signal_quality"
+      ],
+      "key_evidence_summary": "儿童佩戴脑电帽时的头动、眨眼、困倦或环境陌生感均可能影响单次脑电记录质量。若本次信号存在明显干扰，建议结合孩子在家庭与课堂中的日常表现综合看待，并在孩子充分休息、状态放松时再择机复测。",
+      "relevance_score": 1.0
+    },
+    {
+      "ref_id": "Ref-HOME_05",
+      "source_type": "home_guidance",
+      "title": "优势强化与过程表扬原则（家庭正向激励）",
+      "citation_meta": "儿童发展与家庭康复通用指引 · 通用正向支持",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "functional_coordination",
+        "gross_motor_laterality",
+        "resting_baseline"
+      ],
+      "key_evidence_summary": "优先具体表扬孩子在游戏中的投入过程和进步细节（如‘刚才你一直看着屏幕很认真’‘这次方向看得很准’），避免贴标签或与他人横向比较，保护孩子参与互动游戏的内在兴趣与自信心。",
+      "relevance_score": 1.0
+    }
+  ]
+}

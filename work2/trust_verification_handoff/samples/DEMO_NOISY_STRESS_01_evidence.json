@@ -1,0 +1,1241 @@
+{
+  "schema_version": "1.0.0",
+  "case_metadata": {
+    "anonymous_case_id": "DEMO_NOISY_STRESS_01",
+    "completed_tasks": [
+      "R3"
+    ],
+    "primary_task": "R3",
+    "task_name_zh": "认知-运动整合（打地鼠）",
+    "duration_sec": 307.0,
+    "sfreq_hz": 300.0,
+    "normative_model_version": "1.0.0",
+    "normative_td_n": 26
+  },
+  "scope": {
+    "active_dimensions": [
+      "sustained_attention",
+      "perceptual_efficiency",
+      "cognitive_motor_integration",
+      "functional_coordination",
+      "signal_quality"
+    ],
+    "inactive_dimensions": [
+      {
+        "key": "gross_motor_laterality",
+        "name_zh": "粗大运动控制与双侧皮层偏侧化",
+        "reason": "未采集对应任务（本次仅完成 ['R3']）"
+      },
+      {
+        "key": "resting_baseline",
+        "name_zh": "静息态基础脑电节律画像",
+        "reason": "未采集对应任务（本次仅完成 ['R3']）"
+      }
+    ]
+  },
+  "signal_quality": {
+    "overall_quality_score": 88.2,
+    "reliability_grade": "low",
+    "n_scalp_channels": 19,
+    "bad_channels": [
+      "F3",
+      "Fp1",
+      "O1",
+      "F7",
+      "T6"
+    ],
+    "bad_channel_ratio": 0.2632,
+    "n_total_2s_segments": 153,
+    "n_clean_2s_segments": 153,
+    "clean_segment_ratio": 1.0,
+    "n_boundaries": 33,
+    "boundaries_per_min": 6.45,
+    "n_clean_stim_epochs": 37,
+    "estimated_snr_db": 65.68,
+    "region_qc": {
+      "frontal_central": {
+        "available_channels": [
+          "Fz",
+          "F4",
+          "Cz"
+        ],
+        "coverage": 0.75,
+        "status": "good"
+      },
+      "sensorimotor": {
+        "available_channels": [
+          "C3",
+          "C4",
+          "Cz"
+        ],
+        "coverage": 1.0,
+        "status": "good"
+      },
+      "parietal": {
+        "available_channels": [
+          "Pz",
+          "P3",
+          "P4"
+        ],
+        "coverage": 1.0,
+        "status": "good"
+      },
+      "occipital_parietal": {
+        "available_channels": [
+          "O2",
+          "P3",
+          "P4",
+          "Pz"
+        ],
+        "coverage": 0.8,
+        "status": "good"
+      }
+    }
+  },
+  "realtime_telemetry": {
+    "n_chunks_processed": 1228,
+    "n_snapshots_emitted": 611,
+    "chunk_latency_median_ms": 1.203,
+    "chunk_latency_p95_ms": 2.04,
+    "chunk_latency_max_ms": 5.689,
+    "mean_live_quality_score": 45.17,
+    "artifact_window_ratio": 0.5581
+  },
+  "dimension_summaries": {
+    "sustained_attention": {
+      "name_zh": "持续注意力与任务警觉",
+      "name_en": "Sustained Attention & Vigilance",
+      "composite_performance_z": 0.552,
+      "display_index_0_100": 81.9,
+      "cross_modal_consistency": {
+        "status": "single_modality_only",
+        "eeg_perf_z": null,
+        "behavior_perf_z": 0.552,
+        "note": "仅单一模态有效，无法跨模态交叉印证"
+      },
+      "evidence_ids": [
+        "E-05",
+        "E-06",
+        "E-07",
+        "E-08",
+        "E-09",
+        "E-10",
+        "E-11",
+        "E-12"
+      ]
+    },
+    "perceptual_efficiency": {
+      "name_zh": "感知与信息加工效率",
+      "name_en": "Perceptual & Information Processing Efficiency",
+      "composite_performance_z": 0.614,
+      "display_index_0_100": 82.7,
+      "cross_modal_consistency": {
+        "status": "single_modality_only",
+        "eeg_perf_z": null,
+        "behavior_perf_z": 0.614,
+        "note": "仅单一模态有效，无法跨模态交叉印证"
+      },
+      "evidence_ids": [
+        "E-13",
+        "E-14",
+        "E-15",
+        "E-16",
+        "E-17",
+        "E-18",
+        "E-19"
+      ]
+    },
+    "cognitive_motor_integration": {
+      "name_zh": "认知-运动整合与执行控制",
+      "name_en": "Cognitive-Motor Integration & Executive Control",
+      "composite_performance_z": -1.716,
+      "display_index_0_100": 53.5,
+      "cross_modal_consistency": {
+        "status": "single_modality_only",
+        "eeg_perf_z": null,
+        "behavior_perf_z": -1.716,
+        "note": "仅单一模态有效，无法跨模态交叉印证"
+      },
+      "evidence_ids": [
+        "E-20",
+        "E-21",
+        "E-22",
+        "E-23",
+        "E-24",
+        "E-25",
+        "E-26",
+        "E-27"
+      ]
+    },
+    "functional_coordination": {
+      "name_zh": "脑功能协同与反应稳定性",
+      "name_en": "Functional Network Coordination & Stability",
+      "composite_performance_z": 0.427,
+      "display_index_0_100": 80.3,
+      "cross_modal_consistency": {
+        "status": "single_modality_only",
+        "eeg_perf_z": null,
+        "behavior_perf_z": 0.427,
+        "note": "仅单一模态有效，无法跨模态交叉印证"
+      },
+      "evidence_ids": [
+        "E-28",
+        "E-29",
+        "E-30",
+        "E-31",
+        "E-32",
+        "E-33",
+        "E-34",
+        "E-35",
+        "E-36",
+        "E-37"
+      ]
+    }
+  },
+  "evidence_items": [
+    {
+      "evidence_id": "E-01",
+      "dimension": "signal_quality",
+      "modality": "qc",
+      "feature_key": "overall_quality_score",
+      "name_zh": "整体脑电信号质量评分",
+      "value": 88.2,
+      "unit": "score_0_100",
+      "confidence": "high",
+      "confidence_reason": "deterministic_qc_metric",
+      "normative": {
+        "available": false,
+        "status": "qc_metric"
+      }
+    },
+    {
+      "evidence_id": "E-02",
+      "dimension": "signal_quality",
+      "modality": "qc",
+      "feature_key": "bad_channel_ratio",
+      "name_zh": "坏导电极比例",
+      "value": 0.2632,
+      "unit": "ratio",
+      "confidence": "high",
+      "confidence_reason": "deterministic_qc_metric",
+      "normative": {
+        "available": false,
+        "status": "qc_metric"
+      }
+    },
+    {
+      "evidence_id": "E-03",
+      "dimension": "signal_quality",
+      "modality": "qc",
+      "feature_key": "clean_segment_ratio",
+      "name_zh": "无伪迹有效时段比例",
+      "value": 1.0,
+      "unit": "ratio",
+      "confidence": "high",
+      "confidence_reason": "deterministic_qc_metric",
+      "normative": {
+        "available": false,
+        "status": "qc_metric"
+      }
+    },
+    {
+      "evidence_id": "E-04",
+      "dimension": "signal_quality",
+      "modality": "qc",
+      "feature_key": "n_clean_stim_epochs",
+      "name_zh": "有效刺激锁时试次数",
+      "value": 37.0,
+      "unit": "trials",
+      "confidence": "high",
+      "confidence_reason": "deterministic_qc_metric",
+      "normative": {
+        "available": false,
+        "status": "qc_metric"
+      }
+    },
+    {
+      "evidence_id": "E-05",
+      "dimension": "sustained_attention",
+      "modality": "eeg",
+      "feature_key": "frontal_tbr",
+      "name_zh": "额中央 Theta/Beta 比值 (TBR)",
+      "value": 3.7637,
+      "unit": "ratio",
+      "direction": "lower_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 1.305,
+        "signed_performance_z": -1.305,
+        "percentile_est": 90.4,
+        "status": "mild_below_td",
+        "td_reference": {
+          "median": 2.281,
+          "iqr_range": [
+            1.6277,
+            3.1604
+          ],
+          "p05_p95_range": [
+            0.68026,
+            3.68466
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-06",
+      "dimension": "sustained_attention",
+      "modality": "eeg",
+      "feature_key": "frontal_theta_rel",
+      "name_zh": "额中央 Theta 相对功率",
+      "value": 0.19946,
+      "unit": "rel_power",
+      "direction": "neutral_two_sided",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -0.37,
+        "signed_performance_z": -0.37,
+        "percentile_est": 35.6,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 0.21298,
+          "iqr_range": [
+            0.18002,
+            0.22931
+          ],
+          "p05_p95_range": [
+            0.16107,
+            0.24092
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-07",
+      "dimension": "sustained_attention",
+      "modality": "eeg",
+      "feature_key": "frontal_beta_rel",
+      "name_zh": "额中央 Beta 相对功率",
+      "value": 0.053,
+      "unit": "rel_power",
+      "direction": "higher_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -1.034,
+        "signed_performance_z": -1.034,
+        "percentile_est": 15.0,
+        "status": "mild_below_td",
+        "td_reference": {
+          "median": 0.08887,
+          "iqr_range": [
+            0.07076,
+            0.1106
+          ],
+          "p05_p95_range": [
+            0.05947,
+            0.27647
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-08",
+      "dimension": "sustained_attention",
+      "modality": "eeg",
+      "feature_key": "occipital_alpha_rel",
+      "name_zh": "枕顶区任务态 Alpha 相对功率",
+      "value": 0.09072,
+      "unit": "rel_power",
+      "direction": "higher_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -0.362,
+        "signed_performance_z": -0.362,
+        "percentile_est": 35.9,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 0.09668,
+          "iqr_range": [
+            0.08641,
+            0.1086
+          ],
+          "p05_p95_range": [
+            0.07606,
+            0.14703
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-09",
+      "dimension": "sustained_attention",
+      "modality": "eeg",
+      "feature_key": "tbr_time_slope",
+      "name_zh": "任务进程 TBR 变化斜率",
+      "value": -0.08647,
+      "unit": "ratio/min",
+      "direction": "lower_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -1.261,
+        "signed_performance_z": 1.261,
+        "percentile_est": 10.4,
+        "status": "above_td_median",
+        "td_reference": {
+          "median": 0.02507,
+          "iqr_range": [
+            -0.02803,
+            0.09133
+          ],
+          "p05_p95_range": [
+            -0.16974,
+            0.26839
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-10",
+      "dimension": "sustained_attention",
+      "modality": "behavior",
+      "feature_key": "omission_rate",
+      "name_zh": "游戏漏报率 (未作答比例)",
+      "value": 0.15,
+      "unit": "ratio",
+      "direction": "lower_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": 3.0,
+        "signed_performance_z": -3.0,
+        "percentile_est": 99.9,
+        "status": "notable_below_td",
+        "td_reference": {
+          "median": 0.0,
+          "iqr_range": [
+            0.0,
+            0.05097
+          ],
+          "p05_p95_range": [
+            0.0,
+            0.09643
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-11",
+      "dimension": "sustained_attention",
+      "modality": "behavior",
+      "feature_key": "rt_cv",
+      "name_zh": "反应时变异系数 (RT CV)",
+      "value": 0.1303,
+      "unit": "ratio",
+      "direction": "lower_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": -2.466,
+        "signed_performance_z": 2.466,
+        "percentile_est": 0.7,
+        "status": "above_td_median",
+        "td_reference": {
+          "median": 0.2939,
+          "iqr_range": [
+            0.23097,
+            0.32045
+          ],
+          "p05_p95_range": [
+            0.1336,
+            0.37007
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-12",
+      "dimension": "sustained_attention",
+      "modality": "behavior",
+      "feature_key": "acc_drift",
+      "name_zh": "前后半段正确率漂移",
+      "value": 0.1,
+      "unit": "delta_ratio",
+      "direction": "higher_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": 2.191,
+        "signed_performance_z": 2.191,
+        "percentile_est": 98.6,
+        "status": "above_td_median",
+        "td_reference": {
+          "median": 0.0,
+          "iqr_range": [
+            0.0,
+            0.06157
+          ],
+          "p05_p95_range": [
+            -0.1,
+            0.15737
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-13",
+      "dimension": "perceptual_efficiency",
+      "modality": "eeg",
+      "feature_key": "p300_mean_amp_uv",
+      "name_zh": "顶区 P300 平均波幅 (250-500ms)",
+      "value": 5.387,
+      "unit": "uV",
+      "direction": "higher_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 1.611,
+        "signed_performance_z": 1.611,
+        "percentile_est": 94.6,
+        "status": "above_td_median",
+        "td_reference": {
+          "median": 1.5454,
+          "iqr_range": [
+            -0.0738,
+            3.1428
+          ],
+          "p05_p95_range": [
+            -1.54796,
+            7.74788
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-14",
+      "dimension": "perceptual_efficiency",
+      "modality": "eeg",
+      "feature_key": "p300_peak_amp_uv",
+      "name_zh": "顶区 P300 峰值波幅",
+      "value": 11.2489,
+      "unit": "uV",
+      "direction": "higher_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 1.175,
+        "signed_performance_z": 1.175,
+        "percentile_est": 88.0,
+        "status": "above_td_median",
+        "td_reference": {
+          "median": 5.7349,
+          "iqr_range": [
+            3.527,
+            9.8592
+          ],
+          "p05_p95_range": [
+            0.96488,
+            11.94316
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-15",
+      "dimension": "perceptual_efficiency",
+      "modality": "eeg",
+      "feature_key": "p300_latency_ms",
+      "name_zh": "顶区 P300 半面积潜伏期",
+      "value": 406.67,
+      "unit": "ms",
+      "direction": "lower_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 0.18,
+        "signed_performance_z": -0.18,
+        "percentile_est": 57.1,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 400.0,
+          "iqr_range": [
+            376.67,
+            426.67
+          ],
+          "p05_p95_range": [
+            285.33,
+            469.33
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-16",
+      "dimension": "perceptual_efficiency",
+      "modality": "eeg",
+      "feature_key": "occipital_alpha_erd_pct",
+      "name_zh": "枕顶区刺激后 Alpha 瞬态响应 (ERS/ERD)",
+      "value": 46.075,
+      "unit": "%",
+      "direction": "higher_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 0.712,
+        "signed_performance_z": 0.712,
+        "percentile_est": 76.2,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 26.799,
+          "iqr_range": [
+            15.235,
+            51.763
+          ],
+          "p05_p95_range": [
+            0.6358,
+            106.335
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-17",
+      "dimension": "perceptual_efficiency",
+      "modality": "eeg",
+      "feature_key": "occipital_theta_ers_pct",
+      "name_zh": "枕顶区刺激后 Theta ERS",
+      "value": 69.12,
+      "unit": "%",
+      "direction": "higher_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 0.847,
+        "signed_performance_z": 0.847,
+        "percentile_est": 80.2,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 41.775,
+          "iqr_range": [
+            22.609,
+            66.139
+          ],
+          "p05_p95_range": [
+            3.7654,
+            107.579
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-18",
+      "dimension": "perceptual_efficiency",
+      "modality": "behavior",
+      "feature_key": "rt_median_sec",
+      "name_zh": "中位反应时 (Median RT)",
+      "value": 1.235,
+      "unit": "s",
+      "direction": "lower_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": 0.11,
+        "signed_performance_z": -0.11,
+        "percentile_est": 54.4,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 1.21665,
+          "iqr_range": [
+            1.14755,
+            1.37255
+          ],
+          "p05_p95_range": [
+            0.90292,
+            1.54085
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-19",
+      "dimension": "perceptual_efficiency",
+      "modality": "behavior",
+      "feature_key": "directional_rt_std_sec",
+      "name_zh": "四方位反应时离散度",
+      "value": 0.0556,
+      "unit": "s",
+      "direction": "lower_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": -1.338,
+        "signed_performance_z": 1.338,
+        "percentile_est": 9.0,
+        "status": "above_td_median",
+        "td_reference": {
+          "median": 0.13115,
+          "iqr_range": [
+            0.09263,
+            0.1688
+          ],
+          "p05_p95_range": [
+            0.04065,
+            0.28403
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-20",
+      "dimension": "cognitive_motor_integration",
+      "modality": "eeg",
+      "feature_key": "motor_mu_erd_pct",
+      "name_zh": "运动区 Mu 节律 ERD (C3/C4/Cz)",
+      "value": 7.27,
+      "unit": "%",
+      "direction": "lower_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -0.65,
+        "signed_performance_z": 0.65,
+        "percentile_est": 25.8,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 24.88,
+          "iqr_range": [
+            9.038,
+            45.562
+          ],
+          "p05_p95_range": [
+            -5.5,
+            57.1794
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-21",
+      "dimension": "cognitive_motor_integration",
+      "modality": "eeg",
+      "feature_key": "motor_beta_erd_pct",
+      "name_zh": "运动区 Beta 节律 ERD (C3/C4/Cz)",
+      "value": 16.758,
+      "unit": "%",
+      "direction": "lower_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 0.667,
+        "signed_performance_z": -0.667,
+        "percentile_est": 74.8,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 6.357,
+          "iqr_range": [
+            -3.195,
+            17.834
+          ],
+          "p05_p95_range": [
+            -10.6602,
+            45.1116
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-22",
+      "dimension": "cognitive_motor_integration",
+      "modality": "eeg",
+      "feature_key": "fmt_fz_rel",
+      "name_zh": "额中线 Theta (FMT, Fz) 相对功率",
+      "value": 0.19757,
+      "unit": "rel_power",
+      "direction": "neutral_two_sided",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -0.471,
+        "signed_performance_z": -0.471,
+        "percentile_est": 31.9,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 0.21118,
+          "iqr_range": [
+            0.18842,
+            0.22738
+          ],
+          "p05_p95_range": [
+            0.1589,
+            0.24781
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-23",
+      "dimension": "cognitive_motor_integration",
+      "modality": "eeg",
+      "feature_key": "fmt_event_ers_pct",
+      "name_zh": "额中线 Theta 事件诱发 ERS",
+      "value": 25.771,
+      "unit": "%",
+      "direction": "higher_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -0.215,
+        "signed_performance_z": -0.215,
+        "percentile_est": 41.5,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 32.65,
+          "iqr_range": [
+            17.029,
+            60.187
+          ],
+          "p05_p95_range": [
+            2.005,
+            129.367
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-24",
+      "dimension": "cognitive_motor_integration",
+      "modality": "behavior",
+      "feature_key": "accuracy",
+      "name_zh": "游戏综合正确率",
+      "value": 0.8,
+      "unit": "ratio",
+      "direction": "higher_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": -3.012,
+        "signed_performance_z": -3.012,
+        "percentile_est": 0.1,
+        "status": "notable_below_td",
+        "td_reference": {
+          "median": 0.97015,
+          "iqr_range": [
+            0.9238,
+            1.0
+          ],
+          "p05_p95_range": [
+            0.89467,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-25",
+      "dimension": "cognitive_motor_integration",
+      "modality": "behavior",
+      "feature_key": "paired_accuracy",
+      "name_zh": "按键配对正确率",
+      "value": 0.9412,
+      "unit": "ratio",
+      "direction": "higher_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": -1.176,
+        "signed_performance_z": -1.176,
+        "percentile_est": 12.0,
+        "status": "mild_below_td",
+        "td_reference": {
+          "median": 1.0,
+          "iqr_range": [
+            0.973,
+            1.0
+          ],
+          "p05_p95_range": [
+            0.96332,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-26",
+      "dimension": "cognitive_motor_integration",
+      "modality": "behavior",
+      "feature_key": "commission_rate",
+      "name_zh": "错报率 (按错方向比例)",
+      "value": 0.05,
+      "unit": "ratio",
+      "direction": "lower_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": 1.0,
+        "signed_performance_z": -1.0,
+        "percentile_est": 84.1,
+        "status": "mild_below_td",
+        "td_reference": {
+          "median": 0.0,
+          "iqr_range": [
+            0.0,
+            0.02545
+          ],
+          "p05_p95_range": [
+            0.0,
+            0.03458
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-27",
+      "dimension": "cognitive_motor_integration",
+      "modality": "behavior",
+      "feature_key": "ies_sec",
+      "name_zh": "逆效率分数 (IES = RT/Acc)",
+      "value": 1.5438,
+      "unit": "s",
+      "direction": "lower_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": 1.674,
+        "signed_performance_z": -1.674,
+        "percentile_est": 95.3,
+        "status": "notable_below_td",
+        "td_reference": {
+          "median": 1.22415,
+          "iqr_range": [
+            1.18265,
+            1.44025
+          ],
+          "p05_p95_range": [
+            0.92033,
+            1.5513
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-28",
+      "dimension": "functional_coordination",
+      "modality": "eeg",
+      "feature_key": "frontoparietal_wpli_theta",
+      "name_zh": "额-顶 Theta 功能连接 (dwPLI)",
+      "value": 0.01764,
+      "unit": "wPLI",
+      "direction": "neutral_two_sided",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 0.166,
+        "signed_performance_z": -0.166,
+        "percentile_est": 56.6,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 0.01618,
+          "iqr_range": [
+            0.00981,
+            0.02171
+          ],
+          "p05_p95_range": [
+            0.0063,
+            0.0242
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-29",
+      "dimension": "functional_coordination",
+      "modality": "eeg",
+      "feature_key": "frontoparietal_wpli_alpha",
+      "name_zh": "额-顶 Alpha 功能连接 (dwPLI)",
+      "value": 0.00569,
+      "unit": "wPLI",
+      "direction": "neutral_two_sided",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -1.403,
+        "signed_performance_z": -1.403,
+        "percentile_est": 8.0,
+        "status": "mild_atypical_low",
+        "td_reference": {
+          "median": 0.01178,
+          "iqr_range": [
+            0.00946,
+            0.01531
+          ],
+          "p05_p95_range": [
+            0.00478,
+            0.02412
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-30",
+      "dimension": "functional_coordination",
+      "modality": "eeg",
+      "feature_key": "frontocentral_wpli_beta",
+      "name_zh": "额-中央 Beta 功能连接 (dwPLI)",
+      "value": 0.00596,
+      "unit": "wPLI",
+      "direction": "neutral_two_sided",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -0.965,
+        "signed_performance_z": -0.965,
+        "percentile_est": 16.7,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 0.01209,
+          "iqr_range": [
+            0.00933,
+            0.0179
+          ],
+          "p05_p95_range": [
+            0.00675,
+            0.03053
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-31",
+      "dimension": "functional_coordination",
+      "modality": "eeg",
+      "feature_key": "interhemispheric_wpli_alpha",
+      "name_zh": "跨半球同源 Alpha 连接 (dwPLI)",
+      "value": 0.00049,
+      "unit": "wPLI",
+      "direction": "neutral_two_sided",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -1.438,
+        "signed_performance_z": -1.438,
+        "percentile_est": 7.5,
+        "status": "mild_atypical_low",
+        "td_reference": {
+          "median": 0.01119,
+          "iqr_range": [
+            0.00832,
+            0.01835
+          ],
+          "p05_p95_range": [
+            0.004,
+            0.02092
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-32",
+      "dimension": "functional_coordination",
+      "modality": "eeg",
+      "feature_key": "global_wpli_theta",
+      "name_zh": "全脑平均 Theta 连接 (dwPLI)",
+      "value": 0.01409,
+      "unit": "wPLI",
+      "direction": "neutral_two_sided",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -0.552,
+        "signed_performance_z": -0.552,
+        "percentile_est": 29.1,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 0.0166,
+          "iqr_range": [
+            0.01386,
+            0.02
+          ],
+          "p05_p95_range": [
+            0.00959,
+            0.02424
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-33",
+      "dimension": "functional_coordination",
+      "modality": "eeg",
+      "feature_key": "global_wpli_alpha",
+      "name_zh": "全脑平均 Alpha 连接 (dwPLI)",
+      "value": 0.00998,
+      "unit": "wPLI",
+      "direction": "neutral_two_sided",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": -1.534,
+        "signed_performance_z": -1.534,
+        "percentile_est": 6.3,
+        "status": "mild_atypical_low",
+        "td_reference": {
+          "median": 0.01426,
+          "iqr_range": [
+            0.01265,
+            0.01642
+          ],
+          "p05_p95_range": [
+            0.01116,
+            0.0212
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-34",
+      "dimension": "functional_coordination",
+      "modality": "eeg",
+      "feature_key": "erp_trial_consistency",
+      "name_zh": "跨试次顶区神经响应一致性",
+      "value": 0.4103,
+      "unit": "corr",
+      "direction": "higher_is_better",
+      "confidence": "low",
+      "confidence_reason": "qc_constrained(global=low,region=good)",
+      "normative": {
+        "available": true,
+        "robust_z": 2.486,
+        "signed_performance_z": 2.486,
+        "percentile_est": 99.4,
+        "status": "above_td_median",
+        "td_reference": {
+          "median": 0.181,
+          "iqr_range": [
+            0.1306,
+            0.255
+          ],
+          "p05_p95_range": [
+            0.09934,
+            0.39734
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-35",
+      "dimension": "functional_coordination",
+      "modality": "behavior",
+      "feature_key": "rt_iqr_sec",
+      "name_zh": "反应时四分位距 (RT IQR)",
+      "value": 0.2175,
+      "unit": "s",
+      "direction": "lower_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": -0.854,
+        "signed_performance_z": 0.854,
+        "percentile_est": 19.6,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 0.35285,
+          "iqr_range": [
+            0.29085,
+            0.5046
+          ],
+          "p05_p95_range": [
+            0.13628,
+            0.64233
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-36",
+      "dimension": "functional_coordination",
+      "modality": "behavior",
+      "feature_key": "max_consecutive_errors",
+      "name_zh": "最大连续失误游程",
+      "value": 1.0,
+      "unit": "trials",
+      "direction": "lower_is_better",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": true,
+        "robust_z": 0.0,
+        "signed_performance_z": -0.0,
+        "percentile_est": 50.0,
+        "status": "within_td_typical",
+        "td_reference": {
+          "median": 1.0,
+          "iqr_range": [
+            0.0,
+            1.0
+          ],
+          "p05_p95_range": [
+            0.0,
+            1.75
+          ]
+        }
+      }
+    },
+    {
+      "evidence_id": "E-37",
+      "dimension": "functional_coordination",
+      "modality": "behavior",
+      "feature_key": "post_error_slowing_sec",
+      "name_zh": "错后减速效应 (PES, >=5错启用)",
+      "value": 0.1067,
+      "unit": "s",
+      "direction": "neutral_two_sided",
+      "confidence": "moderate",
+      "confidence_reason": "low_overall_recording_qc",
+      "normative": {
+        "available": false,
+        "robust_z": null,
+        "signed_performance_z": null,
+        "percentile_est": null,
+        "status": "not_evaluated"
+      }
+    }
+  ],
+  "qc_and_safety_constraints": [
+    "GLOBAL_LOW_QC: 整体脑电信号质量偏低（坏导或伪迹偏高），禁止对任何 EEG 指标下强确定性结论，必须使用谨慎措辞并建议重测或人工复核。",
+    "SCOPE_ABSTENTION: 本次仅完成任务 ['R3']，以下未覆盖维度严禁评估：['粗大运动控制与双侧皮层偏侧化', '静息态基础脑电节律画像']。",
+    "CLINICAL_SAFETY: 本报告仅反映本次游戏任务下的认知-运动与脑电特征参考，严禁出现“确诊 ASD / 孤独症 / 诊断结论”等医疗诊断表述。"
+  ]
+}

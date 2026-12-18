@@ -1,0 +1,108 @@
+# 可插拔游戏范式配置（Paradigm Profiles）
+# 支持 Rest / R1 / R2 / R3 任意单个或组合动态激活能力维度
+
+dimensions_pool:
+  sustained_attention:
+    name_zh: "持续注意力与任务警觉"
+    name_en: "Sustained Attention & Vigilance"
+  perceptual_efficiency:
+    name_zh: "感知与信息加工效率"
+    name_en: "Perceptual & Information Processing Efficiency"
+  cognitive_motor_integration:
+    name_zh: "认知-运动整合与执行控制"
+    name_en: "Cognitive-Motor Integration & Executive Control"
+  functional_coordination:
+    name_zh: "脑功能协同与反应稳定性"
+    name_en: "Functional Network Coordination & Stability"
+  gross_motor_laterality:
+    name_zh: "粗大运动控制与双侧皮层偏侧化"
+    name_en: "Gross Motor Control & Bilateral Motor Laterality"
+  resting_baseline:
+    name_zh: "静息态基础脑电节律画像"
+    name_en: "Resting-State Baseline Neurophysiology"
+  signal_quality:
+    name_zh: "信号质量与评估可信边界"
+    name_en: "Data Quality & Assessment Reliability"
+
+paradigms:
+  Rest:
+    code: "c0"
+    name_zh: "静息态注视基线"
+    description: "180s 睁眼注视中心十字基线采集"
+    has_behavioral_response: false
+    active_dimensions:
+      - resting_baseline
+      - signal_quality
+    stimulus_labels: []
+    response_labels: []
+    boundary_labels: []
+
+  R1:
+    code: "c1"
+    name_zh: "粗大运动控制（举手模仿）"
+    description: "观察左右手举手视觉提示并物理模仿举手，无键盘按键响应"
+    has_behavioral_response: false
+    trial_duration_sec: 5.0
+    stimulus_labels: [1, 2]
+    response_labels: []
+    boundary_labels: [3]
+    active_dimensions:
+      - gross_motor_laterality
+      - perceptual_efficiency
+      - signal_quality
+    quality_gates:
+      min_valid_trials: 12
+      min_duration_sec: 60.0
+
+  R2:
+    code: "c2"
+    name_zh: "精细运动控制（黄金矿工）"
+    description: "左右方向提示与左右方向键按键响应，二向精细运动控制"
+    has_behavioral_response: true
+    trial_duration_sec: 5.0
+    stimulus_labels: [1, 2]
+    response_labels: [3, 4]
+    stimulus_to_correct_response:
+      1: 3
+      2: 4
+    boundary_labels: [5]
+    rt_min_sec: 0.15
+    rt_max_sec: 4.5
+    active_dimensions:
+      - sustained_attention
+      - perceptual_efficiency
+      - cognitive_motor_integration
+      - functional_coordination
+      - signal_quality
+    quality_gates:
+      min_valid_trials: 15
+      min_p300_trials: 15
+      min_duration_sec: 60.0
+
+  R3:
+    code: "c3"
+    name_zh: "认知-运动整合（打地鼠）"
+    description: "上下左右四方位目标呈现与对应方向键快速准确击打"
+    has_behavioral_response: true
+    trial_duration_sec: 5.0
+    stimulus_labels: [1, 2, 3, 4]
+    response_labels: [5, 6, 7, 8]
+    stimulus_to_correct_response:
+      1: 5
+      2: 6
+      3: 7
+      4: 8
+    boundary_labels: [9]
+    rt_min_sec: 0.15
+    rt_max_sec: 4.5
+    active_dimensions:
+      - sustained_attention
+      - perceptual_efficiency
+      - cognitive_motor_integration
+      - functional_coordination
+      - signal_quality
+    quality_gates:
+      min_valid_trials: 15
+      min_p300_trials: 15
+      min_error_trials_for_pes: 5
+      min_duration_sec: 90.0
