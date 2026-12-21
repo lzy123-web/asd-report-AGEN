@@ -21,11 +21,16 @@ def _img_to_data_uri(img_path: str | Path) -> str | None:
 
 
 def _linkify_citations(text: str) -> str:
-    """Convert inline [E-xx] and [Ref-xxx] markers into interactive clickable badges."""
+    """Convert inline [E-xx], [M-xx], and [Ref-xxx] markers into interactive clickable badges."""
     escaped = html.escape(text)
     escaped = re.sub(
         r"\[(E-\d+)\]",
         r'<button type="button" class="cite-chip cite-ev" data-cite="\1">[\1]</button>',
+        escaped,
+    )
+    escaped = re.sub(
+        r"\[(M-\d+)\]",
+        r'<button type="button" class="cite-chip cite-mem" data-cite="\1">[\1]</button>',
         escaped,
     )
     escaped = re.sub(
@@ -72,6 +77,23 @@ def export_interactive_html_report(
             "citation_meta": ref.citation_meta,
             "summary": ref.key_evidence_summary,
         }
+    mem_ctx = evidence_bundle.get("memory_context") or {}
+    for mem in mem_ctx.get("memory_items", []):
+        ev_lookup[mem["memory_id"]] = {
+            "type": "memory",
+            "id": mem["memory_id"],
+            "title": mem["name_zh"],
+            "memory_type": mem["memory_type"],
+            "source_visit_id": mem["source_visit_id"],
+            "source_visit_date": mem["source_visit_date"],
+            "days_ago": mem["days_ago"],
+            "freshness_tier": mem["freshness_tier"],
+            "prior_value": mem.get("prior_value"),
+            "current_value": mem.get("current_value"),
+            "delta_value": mem.get("delta_value"),
+            "change_status": mem.get("change_status", ""),
+            "summary": mem["summary_zh"],
+        }
 
     # Build dimension cards HTML
     dim_cards_html: list[str] = []
@@ -102,10 +124,24 @@ def export_interactive_html_report(
 
     cross_task_html = ""
     if getattr(pro, "cross_task_comparison_zh", ""):
-        cross_task_html = f"""
+        cross_task_html += f"""
         <div class="section-box">
           <h2>跨任务难度适应性与个体基线校准</h2>
           <p>{_linkify_citations(pro.cross_task_comparison_zh)}</p>
+        </div>
+        """
+    if getattr(pro, "intra_session_dynamics_zh", ""):
+        cross_task_html += f"""
+        <div class="section-box">
+          <h2>同次评估多局重复游玩动态分析</h2>
+          <p>{_linkify_citations(pro.intra_session_dynamics_zh)}</p>
+        </div>
+        """
+    if getattr(pro, "longitudinal_comparison_zh", ""):
+        cross_task_html += f"""
+        <div class="section-box">
+          <h2>跨次纵向轨迹与历史记忆对比（[M-xx] 可点击溯源）</h2>
+          <p>{_linkify_citations(pro.longitudinal_comparison_zh)}</p>
         </div>
         """
 
@@ -187,6 +223,7 @@ def export_interactive_html_report(
   .badge-neutral {{ background: #e0f2fe; color: #075985; }}
   .cite-chip {{ display: inline; border: none; border-radius: 5px; padding: 1px 6px; font-size: 12px; font-family: Consolas, monospace; cursor: pointer; margin: 0 2px; }}
   .cite-ev {{ background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }}
+  .cite-mem {{ background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }}
   .cite-ref {{ background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }}
   .cite-chip:hover {{ filter: brightness(0.93); }}
   .chip-row {{ font-size: 12.5px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }}
@@ -292,6 +329,12 @@ document.addEventListener('click', (e) => {{
       '<p><strong>TD 常模参考：</strong>' + ref + '</p>' +
       '<p><strong>稳健 Z / 百分位：</strong>Z=' + n.robust_z + ', 百分位=' + n.percentile_est + '%, 状态=' + n.status + '</p>' +
       '<p><strong>置信度：</strong>' + item.confidence + ' (' + item.confidence_reason + ')</p>';
+  }} else if (item.type === 'memory') {{
+    document.getElementById('ins-body').innerHTML =
+      '<p><strong>历史来访：</strong>' + item.source_visit_date + ' (' + item.source_visit_id + '，距今 ' + item.days_ago + ' 天)</p>' +
+      '<p><strong>时效门控等级：</strong>' + item.freshness_tier + ' ｜ <strong>状态：</strong>' + item.change_status + '</p>' +
+      '<p><strong>历史→本次变化：</strong>' + item.prior_value + ' → ' + item.current_value + ' (Δ=' + item.delta_value + ')</p>' +
+      '<p><strong>纵向记忆摘要：</strong>' + item.summary + '</p>';
   }} else {{
     document.getElementById('ins-body').innerHTML =
       '<p><strong>出处：</strong>' + item.citation_meta + '</p>' +

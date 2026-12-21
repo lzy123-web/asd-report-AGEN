@@ -46,6 +46,7 @@ class SlowPathResult:
     behavioral_features: dict[str, float | None]
     feature_gates: dict[str, str]
     plot_payload: dict[str, Any] = field(default_factory=dict)
+    pooling_cache: dict[str, Any] = field(default_factory=dict)
 
 
 def _zero_phase_preprocess(data_uv: np.ndarray, sfreq: float, axis: int = -1) -> np.ndarray:
@@ -136,15 +137,14 @@ def _compute_band_envelope_power(data_uv: np.ndarray, sfreq: float, fmin: float,
     return np.abs(analytic) ** 2
 
 
-def _compute_p300_from_epochs(
-    erp_arr: np.ndarray,
-    parietal_idx: list[int],
+def compute_p300_from_parietal_trials(
+    par_trials: np.ndarray,
     sfreq: float,
     pre_samples: int,
     min_p300_trials: int = 15,
 ) -> tuple[dict[str, float | None], str, dict[str, Any]]:
-    """Shared P300 + trial consistency extractor for both continuous-cut and pre-epoched recordings."""
-    n_clean = erp_arr.shape[0]
+    """Compute P300 amplitude/latency and leave-one-out trial consistency from 2D parietal trials (n_trials, n_times)."""
+    n_clean = int(par_trials.shape[0]) if par_trials.ndim == 2 else 0
     feats: dict[str, float | None] = {
         "p300_mean_amp_uv": None,
         "p300_peak_amp_uv": None,
@@ -153,11 +153,10 @@ def _compute_p300_from_epochs(
     }
     plot_data: dict[str, Any] = {"n_clean_stim_epochs": n_clean}
 
-    if n_clean < min_p300_trials or not parietal_idx:
-        reason = "no_good_parietal_channels" if not parietal_idx else f"insufficient_clean_epochs({n_clean}<{min_p300_trials})"
+    if n_clean < min_p300_trials or par_trials.ndim != 2 or par_trials.shape[1] == 0:
+        reason = f"insufficient_clean_epochs({n_clean}<{min_p300_trials})"
         return feats, f"abstained:{reason}", plot_data
 
-    par_trials = np.mean(erp_arr[:, parietal_idx, :], axis=1)
     grand_erp = np.mean(par_trials, axis=0)
     times_ms = (np.arange(grand_erp.shape[0]) - pre_samples) / sfreq * 1000.0
 
@@ -194,6 +193,33 @@ def _compute_p300_from_epochs(
     plot_data["parietal_erp_uv"] = np.round(grand_erp, 4).tolist()
     plot_data["parietal_erp_sem_uv"] = np.round(np.std(par_trials, axis=0, ddof=1) / np.sqrt(n_clean), 4).tolist()
     return feats, "valid", plot_data
+
+
+def _compute_p300_from_epochs(
+    erp_arr: np.ndarray,
+    parietal_idx: list[int],
+    sfreq: float,
+    pre_samples: int,
+    min_p300_trials: int = 15,
+) -> tuple[dict[str, float | None], str, dict[str, Any]]:
+    """Shared P300 + trial consistency extractor for both continuous-cut and pre-epoched recordings."""
+    n_clean = erp_arr.shape[0]
+    if not parietal_idx:
+        feats: dict[str, float | None] = {
+            "p300_mean_amp_uv": None,
+            "p300_peak_amp_uv": None,
+            "p300_latency_ms": None,
+            "erp_trial_consistency": None,
+        }
+        return feats, "abstained:no_good_parietal_channels", {"n_clean_stim_epochs": n_clean}
+
+    par_trials = np.mean(erp_arr[:, parietal_idx, :], axis=1) if n_clean > 0 else np.empty((0, erp_arr.shape[2]))
+    return compute_p300_from_parietal_trials(
+        par_trials=par_trials,
+        sfreq=sfreq,
+        pre_samples=pre_samples,
+        min_p300_trials=min_p300_trials,
+    )
 
 
 def _extract_r1_bilateral_laterality(
@@ -331,6 +357,10 @@ def _extract_erp_and_erd(
         pre_samples=erp_pre_s,
         min_p300_trials=min_p300_trials,
     )
+    if n_clean_stim > 0 and parietal_idx:
+        plot_data["_pooling_parietal_erp_trials"] = np.mean(erp_arr[:, parietal_idx, :], axis=1).astype(np.float32)
+        plot_data["_pooling_erp_pre_samples"] = erp_pre_s
+        plot_data["_pooling_min_p300_trials"] = min_p300_trials
 
     feats: dict[str, float | None] = {
         "n_clean_stim_epochs": float(n_clean_stim),
@@ -643,6 +673,25 @@ def analyze_recording_slow_path(
         "region_qc": region_qc,
     }
 
+    erp_pooling_cache: dict[str, Any] = {}
+    for pk in ("_pooling_parietal_erp_trials", "_pooling_erp_pre_samples", "_pooling_min_p300_trials"):
+        if pk in erp_plot:
+            erp_pooling_cache[pk.replace("_pooling_", "")] = erp_plot.pop(pk)
+    if resp_labels:
+        post_err_rts_cache: list[float] = []
+        post_cor_rts_cache: list[float] = []
+        for idx_t in range(1, len(beh.trials)):
+            prev_t, cur_t = beh.trials[idx_t - 1], beh.trials[idx_t]
+            if cur_t.rt_sec is None or cur_t.outcome != "correct":
+                continue
+            if prev_t.outcome in ("commission_error", "omission_error"):
+                post_err_rts_cache.append(float(cur_t.rt_sec))
+            elif prev_t.outcome == "correct":
+                post_cor_rts_cache.append(float(cur_t.rt_sec))
+        erp_pooling_cache["post_err_rts"] = post_err_rts_cache
+        erp_pooling_cache["post_cor_rts"] = post_cor_rts_cache
+        erp_pooling_cache["sfreq"] = sfreq
+
     return SlowPathResult(
         subject_id=subject_id,
         filename=filename,
@@ -654,6 +703,7 @@ def analyze_recording_slow_path(
         behavioral_features=behavioral_features,
         feature_gates={**erp_gates, **extra_gates},
         plot_payload={"band_rel_per_channel": band_rel_per_ch, "good_channels": good_names, **erp_plot},
+        pooling_cache=erp_pooling_cache,
     )
 
 
@@ -820,6 +870,10 @@ def analyze_epoched_r2_recording(
         "region_qc": region_qc,
     }
 
+    ep_pooling_cache: dict[str, Any] = {"sfreq": sfreq, "erp_pre_samples": pre_s, "min_p300_trials": 10}
+    if n_clean > 0 and parietal_idx:
+        ep_pooling_cache["parietal_erp_trials"] = np.mean(bl_corrected[:, parietal_idx, :], axis=1).astype(np.float32)
+
     return SlowPathResult(
         subject_id=subject_id,
         filename=loaded.filename,
@@ -831,6 +885,7 @@ def analyze_epoched_r2_recording(
         behavioral_features=behavioral_features,
         feature_gates=gates,
         plot_payload={"band_rel_per_channel": band_rel_per_ch, "good_channels": good_names, **erp_plot},
+        pooling_cache=ep_pooling_cache,
     )
 
 

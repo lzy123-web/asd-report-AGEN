@@ -6,7 +6,9 @@ import re
 from typing import NamedTuple
 
 EID = re.compile(r"(?<![A-Za-z0-9_-])E-\d{1,5}(?!\d)", re.I)
+MID = re.compile(r"(?<![A-Za-z0-9_-])M-\d{1,5}(?!\d)", re.I)
 REF = re.compile(r"Ref-(?:PMID_\d+|HOME_[\w-]+)", re.I)
+STALE_ACK = re.compile(r"超过半年|180\s*天|远期|仅供参考|自然发育|不作为当前|不替代|严禁|谨慎|过期|久远")
 DISCLAIMER_LOC = "professional_view.non_diagnostic_disclaimer_zh"
 NEG = re.compile(r"严禁|并非|不能|不宜|不应|不得|不是|不作|不构成|不代表|不等于|不可|不用于|无法|非诊断|不支持|无从|否认")
 ABSTAIN = re.compile(r"未(?:作|做|予|能|被|予)?(?:采集|测试|覆盖|测量|评估|评价|计算|测得|获得|判定|比较|评分|纳入(?:分析|计算|评估)?)|不(?:应|宜|能|可|作|予)?(?:评价|评估|判断|判定|评分)|无法(?:判断|判定|评价|评估)|不(?:涉及|给出)|试次.{0,4}不足|无(?:可用|法作|法用)?常模|拒答|暂缺|没有足够|未有可用|不纳入")
@@ -16,7 +18,7 @@ COMPARE = re.compile(r"常模|参考(?:组|孩子|儿童|数据|范围|中位数
 LOW = re.compile(r"低于|较低|偏低|欠佳|偏弱|偏差|落后|不及|慢于|更慢|较慢|偏慢|低一些|弱于|弱一些|低过|更弱|较差|不如|不足|偏离.{0,4}下")
 HIGH = re.compile(r"高于|较高|偏高|偏优|优秀|领先|快于|更快|较快|偏快|优于|优过|高一些|好于|高过|更好|较好|占优|表现较强|优于|更稳定")
 TYPICAL = re.compile(r"接近|典型|正常|常模范围|参考范围|常见范围|通常范围|相仿|未见明显偏离|范围内|区间内|相当|没有偏离")
-NUMBER = re.compile(r"(?<![A-Za-z0-9_.])([+\-−]?\d+(?:\.\d+)?)(?:\s*(毫秒|秒|ms\b|s\b|%|％|μV|uV|次))?(?![a-zA-Z.])", re.I)
+NUMBER = re.compile(r"(?<![A-Za-z0-9_.])([+\-−]?\d+(?:\.\d+)?)(?:\s*(毫秒|秒|ms\b|s\b|%|％|μV|uV|次|局))?(?![a-zA-Z.])", re.I)
 ALIASES = {
     "frontal_tbr": ("额中央 TBR", "Theta/Beta", "TBR"), "tbr_time_slope": ("TBR变化斜率", "TBR 变化斜率", "TBR斜率"),
     "omission_rate": ("漏报率", "漏答率", "未作答比例", "漏掉目标", "漏掉的目标", "未应答目标", "漏掉游戏目标", "没有作答", "漏按目标"), "rt_cv": ("反应时变异系数", "反应时间变异系数", "RT CV", "RT-CV"),
@@ -57,9 +59,10 @@ def fields(draft) -> list[Field]:
     for key in ("title", "executive_summary_zh", "signal_quality_and_scope_statement_zh",
                 "inactive_or_abstained_disclosure_zh", "non_diagnostic_disclaimer_zh"):
         out.append(Field("professional_view." + key, getattr(pro, key), None, (), ()))
-    cross_cmp = getattr(pro, "cross_task_comparison_zh", "")
-    if isinstance(cross_cmp, str) and cross_cmp.strip():
-        out.append(Field("professional_view.cross_task_comparison_zh", cross_cmp, None, (), ()))
+    for extra_key in ("cross_task_comparison_zh", "intra_session_dynamics_zh", "longitudinal_comparison_zh"):
+        extra_val = getattr(pro, extra_key, "")
+        if isinstance(extra_val, str) and extra_val.strip():
+            out.append(Field(f"professional_view.{extra_key}", extra_val, None, (), ()))
     for i, sec in enumerate(pro.dimension_sections):
         for key in ("quantitative_summary_zh", "neuro_behavior_interpretation_zh"):
             out.append(Field(f"professional_view.dimension_sections[{i}].{key}", getattr(sec, key),
@@ -83,6 +86,9 @@ def bind(text: str, items: dict, fallback_dimension: str | None) -> tuple[list[d
     explicit = list(dict.fromkeys(x.upper() for x in EID.findall(text)))
     if explicit:
         return [items[x] for x in explicit if x in items], True
+    # Pure historical memory clause ([M-xx] without [E-xx]) must not fuzzy-bind to today's [E-xx] metrics
+    if MID.search(text):
+        return [], False
     compact = re.sub(r"\s+", "", text).lower()
     best = []
     for item in items.values():
@@ -107,8 +113,8 @@ _WINDOW_PARENS = re.compile(r"[（(]\s*\d+(?:\.\d+)?\s*[-–—~]\s*\d+(?:\.\d+)
 
 
 def numeric_literals(text: str):
-    plain = _WINDOW_PARENS.sub("", EID.sub("", REF.sub("", text))).replace("−", "-")
-    # Ignore numeric portions of adjacent identifiers (R3, P300, E-10).
+    plain = _WINDOW_PARENS.sub("", MID.sub("", EID.sub("", REF.sub("", text)))).replace("−", "-")
+    # Ignore numeric portions of adjacent identifiers (R3, P300, E-10, M-01).
     for m in NUMBER.finditer(plain):
         value, unit = m.group(1), (m.group(2) or "").lower().replace("％", "%")
         yield float(value), unit, 0.5 * 10 ** (-len(value.split(".")[-1]) if "." in value else 0), plain[max(0, m.start()-48):m.start()]
@@ -123,7 +129,7 @@ def number_expectation(item: dict, context: str, unit: str):
         val, field = (n.get("td_reference") or {}).get("median"), "td_reference.median"
     elif re.search(r"(?:原始|robust|稳健)[_\s]*z(?:\s*[-–]?\s*score|\s*分数?值?)?" + end, context, re.I):
         return n.get("robust_z"), "robust_z", "z"
-    elif re.search(r"(?:signed_performance_z|performance[_\s]*z|\bz(?:\s*[-–]?\s*score|\s*分数?值?)?|标准分)" + end, context, re.I):
+    elif re.search(r"(?:signed_performance_z|performance[_\s]*z|表现\s*z|(?<![A-Za-z_])z(?:\s*[-–]?\s*score|\s*分数?值?)?|标准分)" + end, context, re.I):
         return n.get("signed_performance_z"), "signed_performance_z", "z"
     else:
         val, field = item.get("value"), "value"
@@ -137,7 +143,7 @@ def number_expectation(item: dict, context: str, unit: str):
     elif unit in {"s", "秒"} and truth_unit == "ms":
         val = val / 1000
     elif unit and {"%": {"%"}, "s": {"s"}, "秒": {"s"}, "ms": {"ms"}, "毫秒": {"ms"},
-                   "uv": {"uV"}, "μv": {"uV"}, "次": {"trials"}}.get(unit, set()).isdisjoint({truth_unit}):
+                   "uv": {"uV"}, "μv": {"uV"}, "次": {"trials", "runs", "count"}, "局": {"runs"}}.get(unit, set()).isdisjoint({truth_unit}):
         return None, "单位不相容", truth_unit
     return val, field, truth_unit
 

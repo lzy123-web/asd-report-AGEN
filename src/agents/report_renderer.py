@@ -58,6 +58,24 @@ def render_draft_report_markdown(
             ]
         )
 
+    if getattr(pro, "intra_session_dynamics_zh", ""):
+        lines.extend(
+            [
+                "### 3.C 同次评估多局重复游玩动态分析（质量救援 / 试次池化 / 热身与疲劳）",
+                pro.intra_session_dynamics_zh,
+                "",
+            ]
+        )
+
+    if getattr(pro, "longitudinal_comparison_zh", ""):
+        lines.extend(
+            [
+                "### 3.D 跨次纵向轨迹与儿童历史记忆对比分析",
+                pro.longitudinal_comparison_zh,
+                "",
+            ]
+        )
+
     lines.extend(
         [
             "### 4. 未采集维度与拒答指标说明",

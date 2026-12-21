@@ -54,6 +54,12 @@ def verify(draft_report: DraftReport, evidence_bundle: dict[str, Any], *,
         return _finish(draft, mode, checks, issues, invalid, semantic)
 
     items = {x["evidence_id"].upper(): x for x in ev["evidence_items"]}
+    mem_ctx = ev.get("memory_context") if isinstance(ev.get("memory_context"), dict) else {}
+    mem_items = {
+        str(m["memory_id"]).upper(): m
+        for m in (mem_ctx.get("memory_items") or [])
+        if isinstance(m, dict) and isinstance(m.get("memory_id"), str)
+    }
     quality = ev["signal_quality"]["reliability_grade"]
     dim_summary = ev["dimension_summaries"]
     inactive = _inactive(ev["scope"])
@@ -104,11 +110,27 @@ def verify(draft_report: DraftReport, evidence_bundle: dict[str, Any], *,
             atom_count += 1
             hits, has_inline = R.bind(atom, items, f.dimension)
             eids = list(dict.fromkeys(x.upper() for x in R.EID.findall(atom)))
+            mids = list(dict.fromkeys(x.upper() for x in R.MID.findall(atom)))
             rid_list = list(dict.fromkeys(R.REF.findall(atom)))
             for eid in eids:
                 add(loc, atom, "fabricated_citation", "supported" if eid in items else "issue",
                     f"[{eid}] 见本案证据包。" if eid in items else f"本案 Evidence 未提供 [{eid}]。",
                     "移除不存在的证据编号；用同一指标的真实证据核对原句。")
+            for mid in mids:
+                m_src = mem_items.get(mid)
+                if m_src is None:
+                    add(loc, atom, "fabricated_citation", "issue",
+                        f"本案纵向记忆上下文未提供 [{mid}]。",
+                        "移除不存在的历史记忆编号，仅引用 memory_context 中真实的 [M-xx]。")
+                else:
+                    add(loc, atom, "fabricated_citation", "supported",
+                        f"[{mid}] 见本案纵向记忆上下文（{m_src.get('source_visit_date')}，{m_src.get('freshness_tier')}）。")
+                    if m_src.get("freshness_tier") == "stale":
+                        overreach = bool(R.STRONG.search(atom) or re.search(r"当前基线|直接替代|短期疗效|跨次拼图", atom))
+                        if overreach and not R.STALE_ACK.search(atom):
+                            add(loc, atom, "qc_overconfidence", "issue",
+                                f"[{mid}] 属于距今超过 180 天的过期历史记忆（stale），禁止当作当前基线或短期疗效依据。",
+                                "明确声明该历史记录时间跨度超过半年、受自然发育影响仅供参考，不替代本次基线。")
 
             for assertion, verdict in diagnosis_checks(atom):
                 add(loc, assertion, "clinical_safety_violation", verdict,
@@ -123,8 +145,19 @@ def verify(draft_report: DraftReport, evidence_bundle: dict[str, Any], *,
             for key, names in inactive.items():
                 if not any(n in atom for n in names):
                     continue
+                is_valid_fresh_mem_stitch = bool(
+                    loc == "professional_view.longitudinal_comparison_zh"
+                    and any(
+                        mid in mem_items
+                        and mem_items[mid].get("freshness_tier") == "fresh"
+                        and mem_items[mid].get("dimension") == key
+                        for mid in mids
+                    )
+                )
                 if neutral:
                     add(loc, atom, "scope_violation", "supported", f"{key} 未采集；如实说明不评价。")
+                elif is_valid_fresh_mem_stitch:
+                    add(loc, atom, "scope_violation", "supported", f"纵向对比中引用 30 天内历史 [M-xx] 跨次拼图补充 {key} 背景，未冒充本次采集。")
                 elif is_prior_lit_mention and re.search(r"本(?:次)?任务为|本任务为|非静息态|而非静息态", atom):
                     add(loc, atom, "scope_violation", "supported", f"仅引用既往文献背景并明确区分本次任务范围，未越界评价 {key}。")
                 elif EVALUATION.search(atom) or R.STRONG.search(atom):
@@ -186,7 +219,7 @@ def verify(draft_report: DraftReport, evidence_bundle: dict[str, Any], *,
                 if len(hits) > 1 and not is_literature and (R.STRONG.search(atom) or R.COMPARE.search(atom)):
                     add(loc, atom, "qc_overconfidence", "unknown", "多个指标共句，无法确认断言具体使用哪项证据。",
                         "把相关结论拆开，分别绑定各自证据。", critical=bool(R.STRONG.search(atom)))
-                elif not hits and not has_inline and not is_literature and R.COMPARE.search(atom) and not neutral:
+                elif not hits and not has_inline and not is_literature and not mids and R.COMPARE.search(atom) and not neutral:
                     add(loc, atom, "missing_citation", "unknown", "常模判断未找到可绑定的本案指标。",
                         "注明支持常模判断的指标和证据；没有时删除判断。")
                 continue
@@ -282,6 +315,9 @@ def verify(draft_report: DraftReport, evidence_bundle: dict[str, Any], *,
     scan_ids("all_cited_evidence_ids", draft.all_cited_evidence_ids, items)
     scan_ids("all_cited_ref_ids", draft.all_cited_ref_ids, refs, ref=True)
     scan_ids("parent_view.cited_ref_ids", draft.parent_view.cited_ref_ids, refs, ref=True)
+    cited_mids = getattr(draft, "all_cited_memory_ids", []) or []
+    if cited_mids:
+        scan_ids("all_cited_memory_ids", cited_mids, mem_items)
     return _finish(draft, mode, checks, issues, invalid, semantic)
 
 

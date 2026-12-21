@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Type, TypeVar
 
-from openai import OpenAI
+from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI, RateLimitError
 from pydantic import BaseModel
 
 
@@ -91,13 +91,14 @@ class UnifiedLLMClient:
         user_prompt: str,
         response_model: Type[T],
         max_retries: int = 2,
+        temperature: float | None = None,
     ) -> T:
         """Invoke LLM with JSON mode and validate output strictly against a Pydantic schema."""
         schema_str = json.dumps(response_model.model_json_schema(), ensure_ascii=False)
         full_system = (
             f"{system_prompt}\n\n"
             "【严格输出格式要求】\n"
-            "你必须且只能返回一个合法的 JSON 对象（不要输出任何额外说明文字或 Markdown 标题），"
+            "你必须且只能返回一个合法的 JSON 对象（不要输出任何额外说明文字或 Markdown 标题，字符串内部引号请使用中文弯引号“”或正确转义），"
             "该 JSON 必须严格符合以下 JSON Schema：\n"
             f"{schema_str}"
         )
@@ -108,14 +109,18 @@ class UnifiedLLMClient:
             {"role": "user", "content": user_prompt},
         ]
 
-        for attempt in range(max_retries + 1):
+        schema_attempts = 0
+        net_attempts = 0
+        max_net_retries = 4
+        while True:
             t0 = time.perf_counter()
             try:
                 kwargs: dict[str, Any] = {
                     "model": self.model,
                     "messages": messages,
-                    "temperature": self.temperature,
+                    "temperature": self.temperature if temperature is None else temperature,
                     "max_tokens": self.max_tokens,
+                    "response_format": {"type": "json_object"},
                 }
                 if self.disable_thinking:
                     kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
@@ -139,9 +144,28 @@ class UnifiedLLMClient:
                 cleaned = _extract_json_block(content)
                 data = json.loads(cleaned)
                 return response_model.model_validate(data)
+            except APIStatusError as exc:
+                if exc.status_code in (401, 402, 403):
+                    raise RuntimeError(f"Agent '{agent_name}' aborted on HTTP {exc.status_code}: {exc}") from exc
+                last_err = exc
+                net_attempts += 1
+                if net_attempts <= max_net_retries:
+                    time.sleep(min(12.0, 2.0 * net_attempts))
+                    continue
+                raise RuntimeError(f"Agent '{agent_name}' HTTP {exc.status_code} after {net_attempts} attempts: {last_err}") from exc
+            except (APIConnectionError, APITimeoutError, RateLimitError) as exc:
+                last_err = exc
+                net_attempts += 1
+                if net_attempts <= max_net_retries:
+                    # Reset underlying httpx pool on transient TLS/connection EOF
+                    self._client = OpenAI(api_key=self.api_key, base_url=self.base_url, timeout=self.timeout_sec)
+                    time.sleep(min(12.0, 2.0 * net_attempts))
+                    continue
+                raise RuntimeError(f"Agent '{agent_name}' network error after {net_attempts} attempts: {last_err}") from exc
             except Exception as exc:
                 last_err = exc
-                if attempt < max_retries:
+                schema_attempts += 1
+                if schema_attempts <= max_retries:
                     messages.append(
                         {
                             "role": "user",
@@ -149,10 +173,8 @@ class UnifiedLLMClient:
                         }
                     )
                     time.sleep(1.0)
-                else:
-                    raise RuntimeError(f"Agent '{agent_name}' failed after {max_retries + 1} attempts: {last_err}") from exc
-
-        raise RuntimeError(f"Unexpected retry loop exit for {agent_name}: {last_err}")
+                    continue
+                raise RuntimeError(f"Agent '{agent_name}' failed after {schema_attempts} attempts: {last_err}") from exc
 
     def get_usage_summary(self) -> dict[str, Any]:
         return {

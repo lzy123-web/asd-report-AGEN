@@ -88,6 +88,8 @@ class ProfessionalReportView(BaseModel):
     signal_quality_and_scope_statement_zh: str
     dimension_sections: list[ProfessionalDimensionSection]
     cross_task_comparison_zh: str = ""
+    intra_session_dynamics_zh: str = ""
+    longitudinal_comparison_zh: str = ""
     inactive_or_abstained_disclosure_zh: str
     rehabilitation_recommendations_zh: list[str] = Field(default_factory=list)
     non_diagnostic_disclaimer_zh: str
@@ -115,6 +117,7 @@ class DraftReport(BaseModel):
     parent_view: ParentReportView
     all_cited_evidence_ids: list[str] = Field(default_factory=list)
     all_cited_ref_ids: list[str] = Field(default_factory=list)
+    all_cited_memory_ids: list[str] = Field(default_factory=list)
     reference_bibliography: list[KnowledgeReference] = Field(default_factory=list)
 
 

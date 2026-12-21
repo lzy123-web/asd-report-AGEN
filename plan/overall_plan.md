@@ -219,3 +219,30 @@ d:\Profession\AAA_bishe\asd_eeg_agent\
 | **单份 EDF 时长差异大（5s–488s）且含坏导** | 在数据治理与 QC Agent 中明确最小有效试次阈值（如 P300 需 $\ge 15$ 试次），不足时自动降级置信度或拒答。 |
 | **答辩质疑云端 API 医疗隐私** | 坚持“原始信号与身份 100% 本地处理与脱敏 + 仅传匿名统计特征 JSON”，同时在代码中保留本地开源模型零改动切换能力。 |
 | **R2 / R1 事件码与 R3 的一致性** | Phase 0 先写自动化探查脚本实证检查 R2/R1 的标签时间戳规律，有疑问及时核对，绝不做未经验证的假设。 |
+
+---
+
+## 9. Phase 7 扩展规划：双尺度时间建模（同次多局聚合 + 儿童纵向记忆）
+
+为适配真实 ASD 临床康复场景（同一儿童单次来访可能重复游玩同一游戏多局，且会跨日/跨周/跨月多次来访并逐步完成不同游戏子集），系统在不破坏 v1.0.0 冻结契约与工作二核验边界的前提下，扩展**双尺度时间聚合架构（Dual-Timescale Temporal Modeling）**：
+
+### 9.1 微尺度（同次评估内 · 分钟级）：同任务多局分级聚合器 (`src/normative/multi_run_aggregator.py`)
+- **输入扩展（向后兼容）**：`build_multitask_evidence_bundle` 支持 `dict[str, SlowPathResult | list[SlowPathResult]]`。
+- **三层分级聚合策略**：
+  1. **策略一：质量门控优选（QC Rescue）**：同任务多局中若高/中质局与 `low` QC 局共存，自动剔除 `low` 局参与主常模评分，保留于审计日志（`superseded_low_qc`）。
+  2. **策略二：低试次跨局池化救援（Clean-Epoch Trial Pooling Rescue）**：同任务多局均为有效 QC 但单局有效刺激试次 `<15` 触发 P300 弃权（或 PES 错后试次 `<5`）时，在干净 epoch / 试次层面拼接池化；累计达标即可无损救回 P300 / PES 特征，并标注 `epoch_pooled_rescue`。
+  3. **策略三：质量加权共识 + 局间动态轨迹 `[E-xx]`**：有效局数 $\ge 2$ 时，主特征采用 `quality_score × n_clean_trials` 加权共识（并记录 Peak Run），同时发射局间变化证据项（`intra_session_run_count`、`run_delta_accuracy`、`run_delta_rt_sec`、`run_delta_tbr`）并确定性分类 `intra_session_pattern`（`warmup_learning` / `cognitive_fatigue` / `stable_retest` / `high_variability`）。
+
+### 9.2 宏尺度（跨次来访间 · 天/周/月级）：儿童三层纵向记忆系统 (`src/memory/`)
+- **三层结构（按匿名 `child_uid` 本地持久化）**：
+  - **L1 情景访问记忆（`EpisodicSessionStore`）**：不可变历史来访快照（仅在核验通过或显式标注降级后入库）。
+  - **L2 结构化纵向画像（`ChildLongitudinalProfile`）**：纯 Python 确定性汇总各任务 Z 分数时间序列、最近高质 `Rest` 基线、稳定跨模态模式与高频坏导/配合先验。
+  - **L3 干预随访记忆（`InterventionTracker`）**：记录上次报告核心关注维度与家庭/康复建议标签，支撑下次复盘与渐进式去重建议。
+- **可信护栏与工作二兼容**：
+  - **严格双命名空间**：本次实测证据使用 `[E-01..E-N]`，历史记忆事实强制使用 **`[M-01..M-K]`**（自带 `visit_date`、`days_ago`、`freshness_tier`）。
+  - **三档时效衰减门控**：`fresh`（≤30 天，允许跨次任务拼图与静息基线校准）、`aging`（31–180 天，禁止替代当前基线，仅做纵向 $\Delta Z$ 对比）、`stale`（>180 天，仅作远期归档参考）。
+  - **工作二闭环扩展**：在 `src/verification/` 中新增 `[M-xx]` 编造核验与 `stale` 记忆越界门控，保持无记忆样本行为 100% 不变。
+
+### 9.3 实证与消融实验（`experiments/exp5_multirun_and_memory.py`）
+- **真实同日重复游玩实测**：`TD_241107_T1`（R3×2）、`TD_241120_T5`（R3×2）、`ASD_LEGACY_1019`（R2 + R3×2）+ 可控 QC 救援与 P300 跨局试次池化压力测试。
+- **真实跨日复测与跨次拼图消融**：`ASD_01`（`241125-ASD1-R3` → `241128-ASD1-R3` 真实间隔 3 天）、`ASD_32`（Visit 1 R2 → Visit 2 R3）、`ASD_LEGACY_03`（Visit 1 R1+R2 → Visit 2 R3），量化对比 Stateless vs Stateful 在跨次完整度、纵向 $\Delta Z$ 方向准确率、过期记忆（240 天）100% 拒答率及家庭建议去重率上的表现。

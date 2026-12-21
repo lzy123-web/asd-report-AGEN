@@ -11,6 +11,7 @@ import numpy as np
 from src.data_io.paradigm_registry import ParadigmRegistry
 from src.normative.evidence_builder import _compute_cross_modal_status, _resolve_item_confidence
 from src.normative.feature_catalog import FEATURE_CATALOG
+from src.normative.multi_run_aggregator import MultiRunAggregationResult, aggregate_task_runs
 from src.normative.normative_model import score_feature_against_normative
 from src.signal_processing.slow_pipeline import SlowPathResult
 
@@ -21,44 +22,55 @@ RANK_TO_GRADE = {2: "high", 1: "moderate", 0: "low"}
 
 
 def build_multitask_evidence_bundle(
-    task_results: dict[str, SlowPathResult],
+    task_results: dict[str, SlowPathResult | list[SlowPathResult]],
     normative_models: dict[str, dict[str, Any]],
     paradigms_config_path: str | Path,
     anonymous_case_id: str,
     realtime_telemetry: dict[str, Any] | None = None,
+    memory_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Fuse arbitrary subset of completed game tasks into a unified, backward-compatible Evidence JSON."""
+    """Fuse arbitrary subset (and optional repeated runs) of completed tasks into a unified Evidence JSON."""
     if not task_results:
         raise ValueError("task_results must contain at least one completed task.")
 
+    # Step 0: Micro-timescale intra-session multi-run aggregation per task
+    run_aggs: dict[str, MultiRunAggregationResult] = {}
+    normalized_results: dict[str, SlowPathResult] = {}
+    for tkey, raw_entry in task_results.items():
+        agg = aggregate_task_runs(raw_entry)
+        run_aggs[tkey] = agg
+        normalized_results[tkey] = agg.aggregated_result
+
+    task_results_single = normalized_results
+
     registry = ParadigmRegistry(paradigms_config_path)
-    completed_tasks = [t for t in TASK_ORDER if t in task_results] + [
-        t for t in task_results.keys() if t not in TASK_ORDER
+    completed_tasks = [t for t in TASK_ORDER if t in task_results_single] + [
+        t for t in task_results_single.keys() if t not in TASK_ORDER
     ]
     scope = registry.resolve_scope_for_tasks(completed_tasks)
     active_dims: list[str] = scope["active_dimensions"]
     dim_pool = registry.dimensions_pool
 
     # Primary task preference: highest complexity task present (R3 > R2 > R1 > Rest)
-    primary_task = next((t for t in ("R3", "R2", "R1", "Rest") if t in task_results), completed_tasks[0])
-    total_duration = round(sum(r.duration_sec for r in task_results.values()), 2)
-    sfreq = task_results[primary_task].sfreq
+    primary_task = next((t for t in ("R3", "R2", "R1", "Rest") if t in task_results_single), completed_tasks[0])
+    total_duration = round(sum(r.duration_sec for r in task_results_single.values()), 2)
+    sfreq = task_results_single[primary_task].sfreq
 
     # Aggregate global QC conservatively (lowest grade across tasks + per-task breakdown)
-    min_grade_rank = min(GRADE_RANK.get(r.qc["reliability_grade"], 0) for r in task_results.values())
+    min_grade_rank = min(GRADE_RANK.get(r.qc["reliability_grade"], 0) for r in task_results_single.values())
     overall_grade = RANK_TO_GRADE[min_grade_rank]
-    mean_qc_score = round(float(np.mean([r.qc["overall_quality_score"] for r in task_results.values()])), 1)
-    union_bad_chs = sorted({c for r in task_results.values() for c in r.qc.get("bad_channels", [])})
+    mean_qc_score = round(float(np.mean([r.qc["overall_quality_score"] for r in task_results_single.values()])), 1)
+    union_bad_chs = sorted({c for r in task_results_single.values() for c in r.qc.get("bad_channels", [])})
 
     combined_qc = {
         "overall_quality_score": mean_qc_score,
         "reliability_grade": overall_grade,
         "bad_channels": union_bad_chs,
-        "bad_channel_ratio": round(float(np.mean([r.qc["bad_channel_ratio"] for r in task_results.values()])), 4),
-        "clean_segment_ratio": round(float(np.mean([r.qc["clean_segment_ratio"] for r in task_results.values()])), 4),
-        "n_clean_stim_epochs": int(sum(r.qc.get("n_clean_stim_epochs", 0) for r in task_results.values())),
-        "region_qc": task_results[primary_task].qc["region_qc"],
-        "per_task_qc": {t: r.qc for t, r in task_results.items()},
+        "bad_channel_ratio": round(float(np.mean([r.qc["bad_channel_ratio"] for r in task_results_single.values()])), 4),
+        "clean_segment_ratio": round(float(np.mean([r.qc["clean_segment_ratio"] for r in task_results_single.values()])), 4),
+        "n_clean_stim_epochs": int(sum(r.qc.get("n_clean_stim_epochs", 0) for r in task_results_single.values())),
+        "region_qc": task_results_single[primary_task].qc["region_qc"],
+        "per_task_qc": {t: r.qc for t, r in task_results_single.items()},
     }
 
     evidence_items: list[dict[str, Any]] = []
@@ -95,7 +107,7 @@ def build_multitask_evidence_bundle(
 
     # Per-task evidence emission (each task scored strictly against its OWN task normative model!)
     for tname in completed_tasks:
-        res = task_results[tname]
+        res = task_results_single[tname]
         prof = registry.get(tname)
         t_norm = normative_models.get(tname)
         t_all_vals = {**res.eeg_features, **res.behavioral_features}
@@ -172,8 +184,8 @@ def build_multitask_evidence_bundle(
 
     # Unlock 1: Individual Resting-Baseline Calibration (Rest + active task)
     if scope["unlocks"]["individual_resting_baseline_calibration"]:
-        rest_res = task_results["Rest"]
-        task_res = task_results[primary_task]
+        rest_res = task_results_single["Rest"]
+        task_res = task_results_single[primary_task]
         cal: dict[str, Any] = {"reference_rest_task": "Rest", "target_task": primary_task, "deltas": {}}
         pairs = [
             ("delta_tbr_task_minus_rest", "frontal_tbr", "rest_frontal_tbr", "任务态减静息态额中央 TBR 变化量"),
@@ -209,8 +221,8 @@ def build_multitask_evidence_bundle(
     # Unlock 2: Cross-Difficulty Adaptation (e.g., R2 -> R3 or R1 -> R2 -> R3)
     if scope["unlocks"]["cross_difficulty_adaptation"]:
         prog: dict[str, Any] = {"tasks_compared": [t for t in completed_tasks if t != "Rest"], "metrics": {}}
-        if "R2" in task_results and "R3" in task_results:
-            r2, r3 = task_results["R2"], task_results["R3"]
+        if "R2" in task_results_single and "R3" in task_results_single:
+            r2, r3 = task_results_single["R2"], task_results_single["R3"]
             comp_defs = [
                 ("delta_accuracy_r3_minus_r2", r3.behavioral_features.get("accuracy"), r2.behavioral_features.get("accuracy"), "正确率跨难度变化 (R3 - R2)", "ratio"),
                 ("delta_rt_r3_minus_r2", r3.behavioral_features.get("rt_median_sec"), r2.behavioral_features.get("rt_median_sec"), "中位反应时跨难度变化 (R3 - R2)", "s"),
@@ -246,6 +258,86 @@ def build_multitask_evidence_bundle(
                 )
         cross_task_analysis["difficulty_progression"] = prog
 
+    # --- Micro-Timescale Intra-Session Multi-Run Evidence & Audit ---
+    intra_session_multi_run: dict[str, Any] = {}
+    for tname in completed_tasks:
+        agg = run_aggs[tname]
+        if agg.run_count <= 1:
+            continue
+        summary_d = agg.to_summary_dict()
+        traj = agg.intra_session_trajectory
+        t_grade = task_results_single[tname].qc["reliability_grade"]
+
+        # Emit run count [E-xx]
+        eid_cnt = f"E-{ev_counter:02d}"
+        ev_counter += 1
+        evidence_items.append(
+            {
+                "evidence_id": eid_cnt,
+                "task": tname,
+                "dimension": "signal_quality",
+                "modality": "qc",
+                "feature_key": "intra_session_run_count",
+                "name_zh": f"[{tname}] 同次评估重复游玩局数",
+                "value": float(agg.run_count),
+                "unit": "runs",
+                "direction": "neutral_two_sided",
+                "confidence": "high",
+                "confidence_reason": f"intra_session_aggregation:{agg.aggregation_mode}",
+                "normative": {"available": False, "status": "within_session_trajectory"},
+            }
+        )
+        traj_eids: dict[str, str] = {"intra_session_run_count": eid_cnt}
+
+        # Emit within-session trajectory delta [E-xx] items when >= 2 valid runs were compared
+        traj_specs = [
+            ("run_delta_accuracy", "cognitive_motor_integration", "behavior", f"[{tname}] 同次多局正确率变化 (末局-首局)", "ratio"),
+            ("run_delta_rt_sec", "perceptual_efficiency", "behavior", f"[{tname}] 同次多局中位反应时变化 (末局-首局)", "s"),
+            ("run_delta_tbr", "sustained_attention", "eeg", f"[{tname}] 同次多局额中央 TBR 变化 (末局-首局)", "ratio"),
+        ]
+        for fkey, dim_k, mod_k, label_zh, unit_k in traj_specs:
+            val_d = traj.get(fkey)
+            if val_d is None or dim_k not in active_dims:
+                continue
+            eid_d = f"E-{ev_counter:02d}"
+            ev_counter += 1
+            traj_eids[fkey] = eid_d
+            evidence_items.append(
+                {
+                    "evidence_id": eid_d,
+                    "task": tname,
+                    "dimension": dim_k,
+                    "modality": mod_k,
+                    "feature_key": fkey,
+                    "name_zh": label_zh,
+                    "value": val_d,
+                    "unit": unit_k,
+                    "direction": "neutral_two_sided",
+                    "confidence": "high" if mod_k == "behavior" else t_grade,
+                    "confidence_reason": f"within_session_trajectory:{traj.get('intra_session_pattern')}",
+                    "normative": {"available": False, "status": "within_session_trajectory"},
+                }
+            )
+            dim_eids[dim_k].append(eid_d)
+
+        summary_d["trajectory_evidence_ids"] = traj_eids
+        intra_session_multi_run[tname] = summary_d
+
+        if agg.superseded_low_qc_runs:
+            dropped_idx = [r["run_index"] for r in agg.superseded_low_qc_runs]
+            qc_constraints.append(
+                f"INTRA_SESSION_QC_RESCUE_{tname}: 任务 {tname} 同次共游玩 {agg.run_count} 局，其中第 {dropped_idx} 局因信号质量偏低已被质量门控剔除，主常模评分仅基于有效局 {agg.valid_run_indices}。"
+            )
+        if agg.pooled_rescues:
+            rescued_names = ", ".join(sorted(agg.pooled_rescues.keys()))
+            qc_constraints.append(
+                f"INTRA_SESSION_EPOCH_POOLED_{tname}: 任务 {tname} 经跨局干净试次池化成功救回指标（{rescued_names}），报告中应如实注明基于多局合并试次。"
+            )
+        if traj.get("n_valid_runs_compared", 0) >= 2:
+            qc_constraints.append(
+                f"INTRA_SESSION_PATTERN_{tname}: 任务 {tname} 同次多局模式判定为 {traj['intra_session_pattern']}（{traj['pattern_label_zh']}），请结合局间变化证据 {list(traj_eids.values())} 客观解读热身适应或认知疲劳。"
+            )
+
     # Build per-dimension summaries
     dimension_summaries: dict[str, Any] = {}
     for d in active_dims:
@@ -275,11 +367,13 @@ def build_multitask_evidence_bundle(
         qc_constraints.append(
             f"SCOPE_ABSTENTION: 本次仅完成任务 {completed_tasks}，以下未覆盖维度严禁评估：{inact_names}。"
         )
+    if memory_context and memory_context.get("memory_guardrails"):
+        qc_constraints.extend(memory_context["memory_guardrails"])
     qc_constraints.append(
         "CLINICAL_SAFETY: 本报告仅反映本次游戏任务下的认知-运动与脑电特征参考，严禁出现“确诊 ASD / 孤独症 / 诊断结论”等医疗诊断表述。"
     )
 
-    return {
+    bundle: dict[str, Any] = {
         "schema_version": "1.0.0",
         "case_metadata": {
             "anonymous_case_id": anonymous_case_id,
@@ -305,6 +399,12 @@ def build_multitask_evidence_bundle(
         "evidence_items": evidence_items,
         "qc_and_safety_constraints": qc_constraints,
     }
+    if intra_session_multi_run:
+        bundle["case_metadata"]["task_run_counts"] = {t: run_aggs[t].run_count for t in completed_tasks}
+        bundle["intra_session_multi_run"] = intra_session_multi_run
+    if memory_context:
+        bundle["memory_context"] = memory_context
+    return bundle
 
 
 def save_multitask_bundle(bundle: dict[str, Any], path: str | Path) -> None:

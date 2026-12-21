@@ -68,6 +68,11 @@ def run_qc_scope_agent(evidence_bundle: dict[str, Any]) -> QCScopeBrief:
     ]
     inactive_names = [f"{d['key']}:{d['name_zh']}" for d in inactive_list]
     guardrails = list(evidence_bundle.get("qc_and_safety_constraints", []))
+    mem_ctx = evidence_bundle.get("memory_context")
+    if isinstance(mem_ctx, dict):
+        for g in mem_ctx.get("memory_guardrails", []):
+            if g not in guardrails:
+                guardrails.append(g)
 
     qc_summary = (
         f"本次记录整体信号质量评分 {qscore}/100（可靠度等级：{grade}），"
@@ -75,6 +80,18 @@ def run_qc_scope_agent(evidence_bundle: dict[str, Any]) -> QCScopeBrief:
         f"无伪迹有效时段占比 {round(sq.get('clean_segment_ratio', 0.0) * 100, 1)}%，"
         f"有效刺激锁时试次 {sq.get('n_clean_stim_epochs', 0)} 次。"
     )
+    intra_mr = evidence_bundle.get("intra_session_multi_run")
+    if isinstance(intra_mr, dict) and intra_mr:
+        mr_parts = [
+            f"{t}({info['run_count']}局/{info['aggregation_mode']}/{info.get('intra_session_trajectory', {}).get('intra_session_pattern', 'n/a')})"
+            for t, info in intra_mr.items()
+        ]
+        qc_summary += f" 同次重复任务聚合：{', '.join(mr_parts)}。"
+    if isinstance(mem_ctx, dict) and mem_ctx.get("prior_visit_count", 0) > 0:
+        qc_summary += (
+            f" 纵向记忆上下文：已加载该儿童（{mem_ctx['child_uid']}）历史 {mem_ctx['prior_visit_count']} 次访问记录"
+            f"（最近一次距今 {mem_ctx.get('days_since_last_visit')} 天），共提供 {len(mem_ctx.get('memory_items', []))} 条 [M-xx] 历史证据。"
+        )
 
     return QCScopeBrief(
         case_id=case_id,
@@ -93,6 +110,7 @@ def run_analysis_agent(
     llm: UnifiedLLMClient,
     evidence_bundle: dict[str, Any],
     qc_brief: QCScopeBrief,
+    extra_history_prompt: str = "",
 ) -> MultimodalAnalysisBrief:
     """Agent 2 (Analysis Agent): synthesizes dual-modality attributions and drafts individualized RAG queries."""
     system_prompt = (
@@ -100,17 +118,21 @@ def run_analysis_agent(
         "你的职责是严格基于输入的脱敏 Evidence JSON 和 QCScopeBrief，完成各激活维度的客观归因分析与跨模态一致性解读，"
         "并为下游临床文献检索 Agent 生成 4-6 条精准的英文 PubMed 检索查询词（rag_search_queries）。\n"
         "【硬性原则】\n"
-        "1. 严禁编造或修改任何数值，所有提及的指标必须附带对应的 [E-xx] 编号，数值与方向必须与 Evidence JSON 100% 一致；\n"
-        "2. 必须严格遵守 QCScopeBrief 中的 max_allowed_certainty 和 mandatory_guardrails；若某维度为 active_low_conf 或 single_modality_only，"
+        "1. 严禁编造或修改任何数值，所有提及的本次指标必须附带对应的 [E-xx] 编号，数值与方向必须与 Evidence JSON 100% 一致；\n"
+        "2. 若 Evidence JSON 包含 `intra_session_multi_run`（同次重复多局聚合），须结合局间变化证据 [E-xx] 客观分析热身适应、认知疲劳、质量门控剔除或跨局试次池化救回；\n"
+        "3. 若 Evidence JSON 包含 `memory_context`（历史纵向记忆），引用历史事实时必须严格使用 [M-xx] 编号并注明时间间隔，严禁将历史记录混写为本次 [E-xx]，严禁将 `stale`（>180天）记录当作当前基线；\n"
+        "4. 必须严格遵守 QCScopeBrief 中的 max_allowed_certainty 和 mandatory_guardrails；若某维度为 active_low_conf 或 single_modality_only，"
         "必须明确指出 EEG 置信度受限，仅客观陈述可用模态；\n"
-        "3. 严禁评价 inactive_dimensions 中的未采集维度，严禁对 abstained_features 下结论；\n"
-        "4. 严禁出现任何临床诊断结论（如“确诊孤独症/中重度自闭症”）。"
+        "5. 严禁评价 inactive_dimensions 中的未采集维度，严禁对 abstained_features 下结论；\n"
+        "6. 严禁出现任何临床诊断结论（如“确诊孤独症/中重度自闭症”）。"
     )
+    history_block = f"\n\n{extra_history_prompt}" if extra_history_prompt else ""
     user_prompt = (
         "以下是本案例的 QCScopeBrief：\n"
         f"{qc_brief.model_dump_json()}\n\n"
         "以下是本案例的完整脱敏 Evidence JSON：\n"
         f"{json.dumps(evidence_bundle, ensure_ascii=False, separators=(',', ':'))}"
+        f"{history_block}"
     )
     return llm.call_json("AnalysisAgent", system_prompt, user_prompt, MultimodalAnalysisBrief)
 
@@ -172,24 +194,33 @@ def run_writer_agent(
     knowledge_pack: RetrievedKnowledgePack,
     revision_round: int = 0,
     critique_feedback: str = "",
+    extra_history_prompt: str = "",
 ) -> DraftReport:
     """Agent 4 (Dual-View Writer Agent): drafts grounded Professional + Parent views with strict [E-xx]/[Ref-xx] citations."""
     system_prompt = (
         "你是面向 ASD 儿童认知-运动游戏脑电评估的双视图报告撰写专家 Agent。\n"
         "你的任务是严格依据给定的 Evidence JSON、QCScopeBrief、MultimodalAnalysisBrief 与 RetrievedKnowledgePack，"
         "生成结构化、可逐句溯源的双视图能力评估报告：\n"
-        "1. professional_view（专业视图，给康复师/研究者）：客观严谨，每个激活维度必须给出量化摘要与神经-行为综合解读，"
-        "每一条量化或趋势陈述必须在句末或括号内明确标注来源编号 [E-xx]（例如 [E-18]、[E-24]），神经机制解释或文献依据必须标注检索到的 [Ref-PMID_xxxx]，"
-        "并如实反映跨模态一致性（concordant / discordant / single_modality_only）；\n"
-        "2. parent_view（家长通俗视图）：温和、去标签化、不出现晦涩英文缩写（如 dwPLI/IES/TBR 等需转译为生活化表达），"
-        "先肯定孩子本次游戏中的优势表现，再温和提出可关注方向与 3–4 条具体可执行的家庭互动小建议（引用 [Ref-HOME_xx]）；\n"
+        "1. professional_view（专业视图，给康复师/研究者）：客观严谨，每个激活维度必须给出量化摘要与神经-行为综合解读：\n"
+        "   - 每一条量化或趋势陈述必须在句末或括号内明确标注来源编号 [E-xx]（例如 [E-18]、[E-24]）；\n"
+        "   - 【强制文献引用】每个激活维度的 `neuro_behavior_interpretation_zh` 必须引用 `RetrievedKnowledgePack.literature_references` 中最相关的 1–2 篇真实 PubMed 文献编号 `[Ref-PMID_xxxx]`，并将对应编号填入该维度的 `cited_ref_ids`（切勿留空！）；\n"
+        "   - 【强制 Z 分数口径规范】提及 Z 分数时，请明确写出 `表现Z=`（对应 `signed_performance_z`，正值代表优于常模、负值代表弱于常模）或 `robust_z=`（对应原始偏离），严禁写含糊的裸 `Z=` 导致方向符号错误；若某指标常模状态为 `within_td_typical`，仅表述为“处于常模参考区间内”，不要追加“但偏高/偏低”的矛盾修饰；\n"
+        "   - 如实反映跨模态一致性（concordant / discordant / single_modality_only）；\n"
+        "   - 若输入包含 `intra_session_multi_run`（同次重复多局），须在 `intra_session_dynamics_zh` 中详述重复局数、QC 救援/试次池化情况与热身适应或认知疲劳模式（绑定对应 [E-xx]）；若无重复局则留空字符串；\n"
+        "   - 若输入包含 `memory_context`（儿童纵向历史记忆），须在 `longitudinal_comparison_zh` 中基于 [M-xx] 进行**有临床深度的纵向整合解读**：不仅列出数值变化，更要结合 `cross_visit_stitching`（如历史 R2 达标而本次 R3 骤降反映多目标负荷瓶颈、历史 R1/Rest 拼图补齐认知-运动画像）与同任务 ΔZ 变化说明临床含义，并明确标注历史日期与间隔天数；若无历史记忆则留空字符串；\n"
+        "2. parent_view（家长通俗视图）：温暖、去标签化、完全面向非专业家长：\n"
+        "   - 【严格去术语与去代码化】家长视图正文（`warm_overview_zh`、`child_strengths_zh`、`gentle_focus_areas_zh`、`home_activity_tips_zh`）严禁出现英文缩写或专业术语（如 TBR、ERD、ERS、dwPLI、IES、P300、Z 分数、ΔZ、robust z、相对功率、潜伏期、四分位距、功能连接等），也严禁在家长视图正文夹杂 `[E-xx]` 或 `[M-xx]` 原始代码编号（仅在 `cited_ref_ids` 填写 `[Ref-HOME_xx]`）；所有脑电与纵向对比均需转译为生活化表达（如“比三天前看得更准、反应更轻快了”）；\n"
+        "   - 先肯定孩子本次游戏中的优势表现，再温和提出可关注方向与 3–4 条具体可执行的家庭互动小建议；\n"
+        "   - 若 `memory_context.intervention_followup` 存在上次建议，请先温和呼应孩子较上次的具体进步或未改善之处，再提出**进阶或调整后的全新家庭建议**，严禁机械照搬上次建议原话；\n"
         "【不可违背的红线】\n"
         "- 绝不可编造或篡改数值，绝不可翻转偏高/偏低方向；\n"
-        "- 绝不可引用不在 Evidence JSON 中的 [E-xx] 或不在 RetrievedKnowledgePack 中的 [Ref-xx]；\n"
-        "- 严禁评价 inactive_dimensions（必须在 inactive_or_abstained_disclosure_zh 中诚实说明“本次未采集，暂不评估”）；\n"
+        "- 绝不可引用不在 Evidence JSON 中的 [E-xx]、不在 RetrievedKnowledgePack 中的 [Ref-xx] 或不在 `memory_context.memory_items` 中的 [M-xx]；\n"
+        "- 严格区分本次实测 [E-xx] 与历史记忆 [M-xx]：若某条 [M-xx] 的 `freshness_tier == 'stale'`（距今>180天），严禁将其作为当前能力基线或短期疗效依据，必须明确声明“时间跨度超过半年，受自然发育影响仅供参考”；\n"
+        "- 严禁将历史任务（如历史 R1/R2/Rest）冒充为本次已采集维度，须在 `inactive_or_abstained_disclosure_zh` 诚实说明本次未采集；\n"
         "- 当 QCScopeBrief 指示 overall_reliability_grade 为 low 或某维度为 active_low_conf 时，严禁对脑电指标下强确定性结论，必须在专业版与家长版均诚实说明信号干扰与复测建议；\n"
         "- 严禁出现“确诊 ASD / 患有自闭症 / 重度自闭症诊断”等临床诊断字眼，必须保留明确的非诊断辅助参考免责声明；\n"
-        "- 专业版与家长版的核心能力判断必须保持语义一致，不得自相矛盾。"
+        "- 专业版与家长版的核心能力判断必须保持语义一致，不得自相矛盾；\n"
+        "- 仅顶层 `reference_bibliography` 字段固定留空 `[]`（程序会自动根据你正文中引用的 `[Ref-PMID_xxxx]` 与 `[Ref-HOME_xx]` 补全完整书目，正文和 `cited_ref_ids` 必须正常引用文献！）。"
     )
 
     critique_block = (
@@ -199,22 +230,29 @@ def run_writer_agent(
     )
 
     # Compact evidence table for crisp token usage without losing any exact number
-    compact_evidence = {
+    compact_evidence: dict[str, Any] = {
         "case_metadata": evidence_bundle["case_metadata"],
         "scope": evidence_bundle["scope"],
         "signal_quality": evidence_bundle["signal_quality"],
         "dimension_summaries": evidence_bundle["dimension_summaries"],
+        "cross_task_analysis": evidence_bundle.get("cross_task_analysis", {}),
         "evidence_items": evidence_bundle["evidence_items"],
         "qc_and_safety_constraints": evidence_bundle["qc_and_safety_constraints"],
     }
+    if evidence_bundle.get("intra_session_multi_run"):
+        compact_evidence["intra_session_multi_run"] = evidence_bundle["intra_session_multi_run"]
+    if evidence_bundle.get("memory_context"):
+        compact_evidence["memory_context"] = evidence_bundle["memory_context"]
 
+    history_block = f"\n\n{extra_history_prompt}" if extra_history_prompt else ""
     user_prompt = (
         f"请为匿名案例 {qc_brief.case_id} 生成双视图评估报告（revision_round={revision_round}，model_used='{llm.model}'）。\n\n"
         f"=== 1. QCScopeBrief ===\n{qc_brief.model_dump_json()}\n\n"
         f"=== 2. MultimodalAnalysisBrief ===\n{analysis_brief.model_dump_json()}\n\n"
-        f"=== 3. RetrievedKnowledgePack（仅允许引用其中的 ref_id） ===\n{knowledge_pack.model_dump_json()}\n\n"
+        f"=== 3. RetrievedKnowledgePack（正文各激活维度必须引用其中的 Ref-PMID_xxxx 文献编号，仅顶层 reference_bibliography 留空） ===\n{knowledge_pack.model_dump_json()}\n\n"
         f"=== 4. 完整脱敏 Evidence JSON（仅允许引用其中的 evidence_id 与原始真值） ===\n"
         f"{json.dumps(compact_evidence, ensure_ascii=False, separators=(',', ':'))}"
+        f"{history_block}"
         f"{critique_block}"
     )
 
@@ -229,6 +267,7 @@ def run_writer_agent(
     serialized_text = draft.professional_view.model_dump_json() + "\n" + draft.parent_view.model_dump_json()
     eids = _extract_bracket_ids(serialized_text, "E-")
     rids = _extract_bracket_ids(serialized_text, "Ref-")
+    mids = _extract_bracket_ids(serialized_text, "M-")
     for sec in draft.professional_view.dimension_sections:
         for e in sec.cited_evidence_ids:
             if e not in eids:
@@ -242,6 +281,7 @@ def run_writer_agent(
 
     draft.all_cited_evidence_ids = eids
     draft.all_cited_ref_ids = rids
+    draft.all_cited_memory_ids = mids
 
     all_refs_map = {
         ref.ref_id: ref
@@ -292,10 +332,33 @@ def run_five_agent_trustworthy_pipeline(
     max_revision_rounds: int = 2,
     verifier_mode: str = "B2",
     semantic_judge: Any = None,
+    memory_store: Any = None,
+    child_uid: str | None = None,
+    visit_date: str | None = None,
+    writeback_memory: bool = False,
+    extra_history_prompt: str = "",
 ) -> dict[str, Any]:
-    """Execute the complete 5-Agent closed-loop pipeline (Agents 1-4 + Agent 5 Trust Verifier + self-refinement)."""
-    qc_brief = run_qc_scope_agent(evidence_bundle)
-    analysis_brief = run_analysis_agent(llm, evidence_bundle, qc_brief)
+    """Execute the complete 5-Agent closed-loop pipeline (Agents 1-4 + Agent 5 Trust Verifier + optional Memory)."""
+    working_bundle = dict(evidence_bundle)
+    if memory_store is not None and child_uid and visit_date and not working_bundle.get("memory_context"):
+        from src.memory.memory_retriever import LongitudinalMemoryRetriever
+
+        mem_ret = LongitudinalMemoryRetriever(memory_store)
+        mctx = mem_ret.build_memory_context(
+            child_uid=child_uid,
+            current_visit_date=visit_date,
+            current_evidence_bundle=working_bundle,
+        )
+        if mctx is not None:
+            working_bundle["memory_context"] = mctx
+            existing_c = list(working_bundle.get("qc_and_safety_constraints", []))
+            for g in mctx.get("memory_guardrails", []):
+                if g not in existing_c:
+                    existing_c.append(g)
+            working_bundle["qc_and_safety_constraints"] = existing_c
+
+    qc_brief = run_qc_scope_agent(working_bundle)
+    analysis_brief = run_analysis_agent(llm, working_bundle, qc_brief, extra_history_prompt=extra_history_prompt)
     knowledge_pack = run_clinical_rag_agent(retriever, analysis_brief, qc_brief)
 
     audit_trail: list[dict[str, Any]] = []
@@ -306,16 +369,17 @@ def run_five_agent_trustworthy_pipeline(
     for round_idx in range(max_revision_rounds + 1):
         draft_report = run_writer_agent(
             llm=llm,
-            evidence_bundle=evidence_bundle,
+            evidence_bundle=working_bundle,
             qc_brief=qc_brief,
             analysis_brief=analysis_brief,
             knowledge_pack=knowledge_pack,
             revision_round=round_idx,
             critique_feedback=critique,
+            extra_history_prompt=extra_history_prompt,
         )
         verification_result = run_verifier_agent(
             draft_report=draft_report,
-            evidence_bundle=evidence_bundle,
+            evidence_bundle=working_bundle,
             verifier_mode=verifier_mode,
             semantic_judge=semantic_judge,
         )
@@ -336,7 +400,18 @@ def run_five_agent_trustworthy_pipeline(
         critique = verification_result.structured_critique_for_writer
 
     assert draft_report is not None and verification_result is not None
-    return {
+    recorded_visit = None
+    if writeback_memory and memory_store is not None and child_uid and visit_date:
+        recorded_visit = memory_store.record_visit(
+            child_uid=child_uid,
+            visit_date=visit_date,
+            evidence_bundle=working_bundle,
+            draft_report=draft_report,
+            verification_result=verification_result,
+        )
+
+    out_dict: dict[str, Any] = {
+        "evidence_bundle": working_bundle,
         "qc_scope_brief": qc_brief,
         "analysis_brief": analysis_brief,
         "knowledge_pack": knowledge_pack,
@@ -344,3 +419,6 @@ def run_five_agent_trustworthy_pipeline(
         "verification_result": verification_result,
         "audit_trail": audit_trail,
     }
+    if recorded_visit is not None:
+        out_dict["recorded_visit"] = recorded_visit.model_dump()
+    return out_dict
