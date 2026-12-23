@@ -176,6 +176,88 @@ class UnifiedLLMClient:
                     continue
                 raise RuntimeError(f"Agent '{agent_name}' failed after {schema_attempts} attempts: {last_err}") from exc
 
+    def call_with_tools(
+        self,
+        agent_name: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        tool_choice: str = "auto",
+        temperature: float | None = None,
+        max_tokens: int | None = None,
+    ) -> dict[str, Any]:
+        """Single native OpenAI/DeepSeek function-calling turn returning normalized assistant content + tool_calls."""
+        net_attempts = 0
+        max_net_retries = 4
+        while True:
+            t0 = time.perf_counter()
+            try:
+                kwargs: dict[str, Any] = {
+                    "model": self.model,
+                    "messages": messages,
+                    "tools": tools,
+                    "tool_choice": tool_choice,
+                    "temperature": self.temperature if temperature is None else temperature,
+                    "max_tokens": max_tokens or min(self.max_tokens, 4096),
+                }
+                if self.disable_thinking:
+                    kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
+                resp = self._client.chat.completions.create(**kwargs)
+                dt = time.perf_counter() - t0
+                choice = resp.choices[0]
+                msg = choice.message
+                usage = resp.usage
+                self.metrics.append(
+                    LLMCallMetric(
+                        agent_name=agent_name,
+                        model=self.model,
+                        latency_sec=round(dt, 3),
+                        prompt_tokens=int(usage.prompt_tokens) if usage else 0,
+                        completion_tokens=int(usage.completion_tokens) if usage else 0,
+                        total_tokens=int(usage.total_tokens) if usage else 0,
+                    )
+                )
+                raw_tcs = getattr(msg, "tool_calls", None) or []
+                norm_tcs: list[dict[str, Any]] = []
+                for tc in raw_tcs:
+                    fn = getattr(tc, "function", None)
+                    arg_str = getattr(fn, "arguments", "{}") if fn else "{}"
+                    try:
+                        parsed_args = json.loads(arg_str) if isinstance(arg_str, str) else dict(arg_str or {})
+                    except Exception:
+                        parsed_args = {}
+                    norm_tcs.append(
+                        {
+                            "id": str(getattr(tc, "id", f"call_{len(norm_tcs)+1}")),
+                            "type": "function",
+                            "function": {
+                                "name": str(getattr(fn, "name", "") if fn else ""),
+                                "arguments": arg_str if isinstance(arg_str, str) else json.dumps(parsed_args, ensure_ascii=False),
+                            },
+                            "parsed_arguments": parsed_args if isinstance(parsed_args, dict) else {},
+                        }
+                    )
+                return {
+                    "content": msg.content or "",
+                    "tool_calls": norm_tcs,
+                    "finish_reason": str(getattr(choice, "finish_reason", "")),
+                    "latency_sec": round(dt, 3),
+                }
+            except APIStatusError as exc:
+                if exc.status_code in (401, 402, 403):
+                    raise RuntimeError(f"Agent '{agent_name}' aborted on HTTP {exc.status_code}: {exc}") from exc
+                net_attempts += 1
+                if net_attempts <= max_net_retries:
+                    time.sleep(min(12.0, 2.0 * net_attempts))
+                    continue
+                raise RuntimeError(f"Agent '{agent_name}' HTTP {exc.status_code} after {net_attempts} attempts: {exc}") from exc
+            except (APIConnectionError, APITimeoutError, RateLimitError) as exc:
+                net_attempts += 1
+                if net_attempts <= max_net_retries:
+                    self._client = OpenAI(api_key=self.api_key, base_url=self.base_url, timeout=self.timeout_sec)
+                    time.sleep(min(12.0, 2.0 * net_attempts))
+                    continue
+                raise RuntimeError(f"Agent '{agent_name}' network error after {net_attempts} attempts: {exc}") from exc
+
     def get_usage_summary(self) -> dict[str, Any]:
         return {
             "model": self.model,

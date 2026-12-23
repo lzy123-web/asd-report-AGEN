@@ -48,6 +48,7 @@ def _load_normative_models() -> dict[str, dict[str, Any]]:
 class GenerateReportRequest(BaseModel):
     evidence_bundle: dict[str, Any]
     return_html: bool = True
+    investigation_mode: str = "agentic"
 
 
 class ExportHTMLRequest(BaseModel):
@@ -159,13 +160,19 @@ async def analyze_uploaded_file(
 def generate_report_endpoint(req: GenerateReportRequest) -> dict[str, Any]:
     retriever = ClinicalKnowledgeRetriever(CORPUS_PATH)
     llm = UnifiedLLMClient()
-    out = run_four_agent_generation_pipeline(req.evidence_bundle, llm=llm, retriever=retriever)
+    out = run_four_agent_generation_pipeline(
+        req.evidence_bundle,
+        llm=llm,
+        retriever=retriever,
+        investigation_mode=req.investigation_mode,
+    )
     draft: DraftReport = out["draft_report"]
     resp: dict[str, Any] = {
         "draft_report": draft.model_dump(),
         "usage": llm.get_usage_summary(),
         "qc_scope_brief": out["qc_scope_brief"].model_dump(),
         "knowledge_pack": out["knowledge_pack"].model_dump(),
+        "investigation_trace": out["investigation_trace"].model_dump(),
     }
     if req.return_html:
         resp["html_report"] = export_interactive_html_report(draft, req.evidence_bundle)

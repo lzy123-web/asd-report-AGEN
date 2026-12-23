@@ -625,13 +625,23 @@ def main() -> None:
             with col_b:
                 active_uid = st.session_state.get("active_child_uid", "")
                 active_vdate = st.session_state.get("active_visit_date", date.today().isoformat())
+                inv_mode_label = st.selectbox(
+                    "循证调查模式（Agent 2+3）",
+                    options=["agentic", "single_shot"],
+                    index=0,
+                    format_func=lambda m: (
+                        "自主工具调用 Investigator（Native Tool Loop + 反思补搜）"
+                        if m == "agentic"
+                        else "传统单次直出 Pipeline（Single-Shot 消融基线）"
+                    ),
+                )
                 do_writeback = st.checkbox(
                     f"核验完成后写入儿童记忆库 (`{active_uid}`)" if active_uid else "写入儿童记忆库（需先在 Tab 1 填写儿童档案 ID）",
                     value=bool(active_uid),
                     disabled=not bool(active_uid),
                 )
                 if st.button("🚀 调用 DeepSeek 运行 5-Agent 生成与核验闭环", type="primary", disabled=not api_ready):
-                    with st.spinner("正在执行 5-Agent 闭环（QC & Scope → Analysis → Hybrid RAG → Writer ↔ Trust Verifier，约 60–120 秒）..."):
+                    with st.spinner("正在执行 5-Agent 闭环（QC & Scope → Evidence Investigator Tool Loop → Writer ↔ Trust Verifier，约 60–150 秒）..."):
                         retriever = ClinicalKnowledgeRetriever(CORPUS_PATH)
                         llm = UnifiedLLMClient()
                         out = run_five_agent_trustworthy_pipeline(
@@ -643,6 +653,7 @@ def main() -> None:
                             child_uid=active_uid or None,
                             visit_date=active_vdate if active_uid else None,
                             writeback_memory=bool(do_writeback and active_uid),
+                            investigation_mode=inv_mode_label,
                         )
                         st.session_state["active_evidence"] = out.get("evidence_bundle", ev)
                         st.session_state["active_draft"] = out["draft_report"]
@@ -651,6 +662,7 @@ def main() -> None:
                             "qc_scope_brief": out["qc_scope_brief"].model_dump(),
                             "analysis_brief": out["analysis_brief"].model_dump(),
                             "knowledge_pack": out["knowledge_pack"].model_dump(),
+                            "investigation_trace": out["investigation_trace"].model_dump(),
                             "audit_trail": out["audit_trail"],
                             "usage": llm.get_usage_summary(),
                         }
@@ -662,8 +674,8 @@ def main() -> None:
             # 5-Agent Pipeline Status Cards
             s1, s2, s3, s4, s5 = st.columns(5)
             s1.info("**Agent 1: QC & Scope**\n\n质量门控与动态维度边界")
-            s2.info("**Agent 2: Analysis**\n\n双模态归因与个性化 Query")
-            s3.info("**Agent 3: Hybrid RAG**\n\nBM25+BGE+RRF+精排")
+            s2.info("**Agent 2+3: Investigator**\n\n原生 Tool Loop + 自主下钻")
+            s3.info("**Self-Corrective RAG**\n\nBM25+BGE+精排+反思补搜")
             s4.info("**Agent 4: Dual Writer**\n\n强绑定双视图报告生成")
             s5.success("**Agent 5: Trust Verifier**\n\n工作点二可信核验（已合入）")
 
@@ -675,6 +687,38 @@ def main() -> None:
                     u2.metric("总耗时", f"{usage.get('total_latency_sec', '--')} s")
                     u3.metric("Prompt Tokens", usage.get("total_prompt_tokens", usage.get("prompt_tokens", "--")))
                     u4.metric("Completion Tokens", usage.get("total_completion_tokens", usage.get("completion_tokens", "--")))
+
+                inv_tr = trace.get("investigation_trace")
+                if inv_tr:
+                    with st.expander(
+                        f"Agent 2+3 — 自主循证调查员工具调用轨迹（模式={inv_tr.get('mode')} ｜ {inv_tr.get('n_loop_steps')} 轮 ｜ {inv_tr.get('n_tool_calls')} 次工具调用 ｜ {inv_tr.get('n_query_refinements')} 次反思改词补搜）",
+                        expanded=True,
+                    ):
+                        ic1, ic2, ic3, ic4 = st.columns(4)
+                        ic1.metric("工具循环轮数", inv_tr.get("n_loop_steps", 0))
+                        ic2.metric("只读工具调用总次", inv_tr.get("n_tool_calls", 0))
+                        ic3.metric("反思改词补搜次数", inv_tr.get("n_query_refinements", 0))
+                        ic4.metric("候选文献池 → 精选", f"{inv_tr.get('candidate_pubmed_pool_size', 0)} → {len(inv_tr.get('selected_pubmed_ref_ids', []))}")
+                        if inv_tr.get("selection_rationale_zh"):
+                            st.info(f"**文献精选与调查依据**：{inv_tr['selection_rationale_zh']}")
+                        tc_list = inv_tr.get("tool_calls", [])
+                        if tc_list:
+                            st.dataframe(
+                                pd.DataFrame(
+                                    [
+                                        {
+                                            "轮次": t["step"],
+                                            "调用工具": t["tool_name"],
+                                            "参数": json.dumps(t["arguments"], ensure_ascii=False),
+                                            "返回摘要": t["result_summary_zh"],
+                                            "最高精排分": t.get("top_relevance_score"),
+                                            "耗时(ms)": t.get("latency_ms"),
+                                        }
+                                        for t in tc_list
+                                    ]
+                                ),
+                                use_container_width=True,
+                            )
 
                 with st.expander("Agent 1 — QC & Scope 硬约束简报", expanded=False):
                     st.json(trace.get("qc_scope_brief", {}))

@@ -7,10 +7,12 @@ import re
 from pathlib import Path
 from typing import Any
 
+from src.agents.investigator_agent import run_evidence_investigator_agent
 from src.agents.llm_client import UnifiedLLMClient
 from src.agents.schemas import (
     DimensionScopeDirective,
     DraftReport,
+    InvestigationTrace,
     MultimodalAnalysisBrief,
     QCScopeBrief,
     RetrievedKnowledgePack,
@@ -291,21 +293,75 @@ def run_writer_agent(
     return draft
 
 
+def _run_investigation_stage(
+    evidence_bundle: dict[str, Any],
+    qc_brief: QCScopeBrief,
+    llm: Any,
+    retriever: ClinicalKnowledgeRetriever,
+    investigation_mode: str = "auto",
+    max_investigator_steps: int = 4,
+    extra_history_prompt: str = "",
+) -> tuple[MultimodalAnalysisBrief, RetrievedKnowledgePack, InvestigationTrace]:
+    """Dispatch between bounded Tool-Using Evidence Investigator and legacy single-shot Analysis -> RAG."""
+    if investigation_mode not in ("auto", "agentic", "single_shot"):
+        raise ValueError(f"Unsupported investigation_mode: {investigation_mode}")
+    use_agentic = (investigation_mode == "agentic") or (
+        investigation_mode == "auto" and hasattr(llm, "call_with_tools")
+    )
+    if use_agentic:
+        return run_evidence_investigator_agent(
+            llm=llm,
+            evidence_bundle=evidence_bundle,
+            qc_brief=qc_brief,
+            retriever=retriever,
+            max_steps=max_investigator_steps,
+            extra_history_prompt=extra_history_prompt,
+        )
+
+    analysis_brief = run_analysis_agent(
+        llm, evidence_bundle, qc_brief, extra_history_prompt=extra_history_prompt
+    )
+    knowledge_pack = run_clinical_rag_agent(retriever, analysis_brief, qc_brief)
+    trace = InvestigationTrace(
+        case_id=qc_brief.case_id,
+        mode="single_shot",
+        n_loop_steps=1,
+        n_tool_calls=0,
+        n_pubmed_searches=1,
+        n_query_refinements=0,
+        dimensions_inspected=[d.dimension_key for d in qc_brief.active_dimension_directives],
+        memory_queried=bool(evidence_bundle.get("memory_context")),
+        candidate_pubmed_pool_size=len(knowledge_pack.literature_references),
+        selected_pubmed_ref_ids=[r.ref_id for r in knowledge_pack.literature_references],
+        selection_rationale_zh="传统单次直出模式：由 Agent 2 生成查询词后由 Agent 3 一次性检索 Top-6 文献。",
+    )
+    return analysis_brief, knowledge_pack, trace
+
+
 def run_four_agent_generation_pipeline(
     evidence_bundle: dict[str, Any],
     llm: UnifiedLLMClient,
     retriever: ClinicalKnowledgeRetriever,
+    investigation_mode: str = "auto",
+    max_investigator_steps: int = 4,
 ) -> dict[str, Any]:
-    """Execute the full Phase 2 4-Agent generation pipeline and return all intermediate traces + DraftReport."""
+    """Execute the full generation pipeline (QC&Scope -> Investigator/Analysis+RAG -> Dual-View Writer)."""
     qc_brief = run_qc_scope_agent(evidence_bundle)
-    analysis_brief = run_analysis_agent(llm, evidence_bundle, qc_brief)
-    knowledge_pack = run_clinical_rag_agent(retriever, analysis_brief, qc_brief)
+    analysis_brief, knowledge_pack, inv_trace = _run_investigation_stage(
+        evidence_bundle=evidence_bundle,
+        qc_brief=qc_brief,
+        llm=llm,
+        retriever=retriever,
+        investigation_mode=investigation_mode,
+        max_investigator_steps=max_investigator_steps,
+    )
     draft_report = run_writer_agent(llm, evidence_bundle, qc_brief, analysis_brief, knowledge_pack)
 
     return {
         "qc_scope_brief": qc_brief,
         "analysis_brief": analysis_brief,
         "knowledge_pack": knowledge_pack,
+        "investigation_trace": inv_trace,
         "draft_report": draft_report,
     }
 
@@ -337,8 +393,10 @@ def run_five_agent_trustworthy_pipeline(
     visit_date: str | None = None,
     writeback_memory: bool = False,
     extra_history_prompt: str = "",
+    investigation_mode: str = "auto",
+    max_investigator_steps: int = 4,
 ) -> dict[str, Any]:
-    """Execute the complete 5-Agent closed-loop pipeline (Agents 1-4 + Agent 5 Trust Verifier + optional Memory)."""
+    """Execute the complete 5-Agent closed-loop pipeline (QC&Scope -> Investigator -> Writer <-> Trust Verifier)."""
     working_bundle = dict(evidence_bundle)
     if memory_store is not None and child_uid and visit_date and not working_bundle.get("memory_context"):
         from src.memory.memory_retriever import LongitudinalMemoryRetriever
@@ -358,8 +416,15 @@ def run_five_agent_trustworthy_pipeline(
             working_bundle["qc_and_safety_constraints"] = existing_c
 
     qc_brief = run_qc_scope_agent(working_bundle)
-    analysis_brief = run_analysis_agent(llm, working_bundle, qc_brief, extra_history_prompt=extra_history_prompt)
-    knowledge_pack = run_clinical_rag_agent(retriever, analysis_brief, qc_brief)
+    analysis_brief, knowledge_pack, inv_trace = _run_investigation_stage(
+        evidence_bundle=working_bundle,
+        qc_brief=qc_brief,
+        llm=llm,
+        retriever=retriever,
+        investigation_mode=investigation_mode,
+        max_investigator_steps=max_investigator_steps,
+        extra_history_prompt=extra_history_prompt,
+    )
 
     audit_trail: list[dict[str, Any]] = []
     critique = ""
@@ -415,6 +480,7 @@ def run_five_agent_trustworthy_pipeline(
         "qc_scope_brief": qc_brief,
         "analysis_brief": analysis_brief,
         "knowledge_pack": knowledge_pack,
+        "investigation_trace": inv_trace,
         "draft_report": draft_report,
         "verification_result": verification_result,
         "audit_trail": audit_trail,

@@ -42,7 +42,7 @@ class DimensionAttribution(BaseModel):
 
 
 class MultimodalAnalysisBrief(BaseModel):
-    """Output of Agent 2 (Analysis Agent)."""
+    """Output of Agent 2 (Analysis Agent / Evidence Investigator)."""
 
     case_id: str
     overall_profile_summary_zh: str
@@ -50,6 +50,44 @@ class MultimodalAnalysisBrief(BaseModel):
     attention_needed_zh: list[str] = Field(default_factory=list)
     dimension_attributions: list[DimensionAttribution]
     rag_search_queries: list[str] = Field(default_factory=list)
+
+
+class ToolCallTraceItem(BaseModel):
+    """One deterministic read-only tool invocation performed inside the Agentic Evidence Investigator loop."""
+
+    step: int
+    tool_name: str
+    arguments: dict[str, Any] = Field(default_factory=dict)
+    result_summary_zh: str = ""
+    returned_ids: list[str] = Field(default_factory=list)
+    top_relevance_score: float | None = None
+    latency_ms: float = 0.0
+
+
+class InvestigationTrace(BaseModel):
+    """Full audit trace of the bounded Tool-Using Evidence Investigator loop."""
+
+    case_id: str
+    mode: Literal["agentic_tool_loop", "single_shot"] = "agentic_tool_loop"
+    n_loop_steps: int = 0
+    n_tool_calls: int = 0
+    n_pubmed_searches: int = 0
+    n_query_refinements: int = 0
+    dimensions_inspected: list[str] = Field(default_factory=list)
+    memory_queried: bool = False
+    candidate_pubmed_pool_size: int = 0
+    selected_pubmed_ref_ids: list[str] = Field(default_factory=list)
+    selection_rationale_zh: str = ""
+    tool_calls: list[ToolCallTraceItem] = Field(default_factory=list)
+
+
+class InvestigatorSynthesisOutput(BaseModel):
+    """Final structured synthesis produced after the Investigator exits its tool-calling loop."""
+
+    analysis_brief: MultimodalAnalysisBrief
+    selected_literature_ref_ids: list[str] = Field(default_factory=list)
+    selected_home_ref_ids: list[str] = Field(default_factory=list)
+    selection_rationale_zh: str = ""
 
 
 class KnowledgeReference(BaseModel):

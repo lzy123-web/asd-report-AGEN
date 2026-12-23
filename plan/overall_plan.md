@@ -245,4 +245,18 @@ d:\Profession\AAA_bishe\asd_eeg_agent\
 
 ### 9.3 实证与消融实验（`experiments/exp5_multirun_and_memory.py`）
 - **真实同日重复游玩实测**：`TD_241107_T1`（R3×2）、`TD_241120_T5`（R3×2）、`ASD_LEGACY_1019`（R2 + R3×2）+ 可控 QC 救援与 P300 跨局试次池化压力测试。
-- **真实跨日复测与跨次拼图消融**：`ASD_01`（`241125-ASD1-R3` → `241128-ASD1-R3` 真实间隔 3 天）、`ASD_32`（Visit 1 R2 → Visit 2 R3）、`ASD_LEGACY_03`（Visit 1 R1+R2 → Visit 2 R3），量化对比 Stateless vs Stateful 在跨次完整度、纵向 $\Delta Z$ 方向准确率、过期记忆（240 天）100% 拒答率及家庭建议去重率上的表现。
+- **真实跨日复测与跨次拼图消融**：`ASD_01`（`241125-ASD1-R3` → `241128-ASD1-R3` 真实间隔 3 天）、`ASD_32`（Visit 1 R2 → Visit 2 R3）、`ASD_LEGACY_03`（Visit 1 R1+R2 → Visit 2 R3），量化对比 Stateless vs Naive History vs Stateful 在跨次完整度、纵向 $\Delta Z$ 方向准确率、过期记忆（240 天）100% 拒答率及家庭建议进阶度上的表现。
+
+---
+
+## 10. Phase 8 模块扩展：有界受控工具调用循证调查员 Agent（Agentic Evidence Investigator）
+
+为面向 40% 跨模态分歧与临床循证可解释性需求构建透明的“按需下钻 → 靶向检索 → 跨轮反思补查 → 零编造精选”机制，系统在保持信号处理、质控门控（Agent 1）、常模/记忆计算与工作二核验（Agent 5）100% 确定性的前提下，采用**有界受控只读工具调用循证调查员 Agent（`src/agents/investigator_agent.py`）**作为多模态分析与循证检索层的标准实现：
+
+- **原生 Function Calling + 有界自主循环（`max_steps ≤ 4`）**：在 `UnifiedLLMClient.call_with_tools` 中实现原生 `tools / tool_calls / role="tool"` 交互，挂接 4 个确定性只读临床工具：
+  1. `inspect_dimension_evidence(dimension_key)`：按需下钻查看激活维度的精确 `[E-xx]`、脑区 QC 与同次多局轨迹，并在工具运行时主动拒绝 `inactive_dimensions` 越界查询；
+  2. `search_pubmed(query, target_dimension, top_k)`：调用混合 RAG 返回真实 `[Ref-PMID_xxxx]` 标题、精排分与摘要要点，支持**严格跨轮自我反思改词补搜（Self-Corrective Agentic RAG）**；
+  3. `query_child_memory(scope)`：按需查询三层儿童纵向记忆 `[M-xx]` 与时效门控；
+  4. `get_home_guidance_cards(focus_dimensions, include_low_qc)`：按需拉取中文家庭指导卡 `[Ref-HOME_xx]`。
+- **零幻觉精选与契约兼容**：退出工具循环后，经 `EvidenceInvestigatorSynthesizer` 从**真实检索候选池**精选最贴合个案的 Top-6 文献与家庭指引卡，输出完全兼容既有冻结契约的 `(MultimodalAnalysisBrief, RetrievedKnowledgePack, InvestigationTrace)`，并保留 `investigation_mode` 参数兼容轻量批量回归测试。
+- **系统机制验证与安全边界审计（`experiments/exp6_agentic_investigator_ablation.py` & `docs/phase8_agentic_investigator_report.md`）**：在涵盖跨模态分歧、低质噪声压力、单任务 `R1` 粗大运动、多任务 `R2+R3` 与真实跨日纵向 `ASD_01` 等 5 例真实病例上，全面审计激活维度领域精准匹配率（`100%`）、PMID 编造数（`0`）、家长术语泄露数（`0`）、多步可解释工具取证轨迹与异步生成资源画像。
