@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from src.agents.parent_sanitizer import sanitize_parent_text
 from src.agents.schemas import DraftReport
 
 
@@ -107,33 +108,44 @@ def render_draft_report_markdown(
             "",
             "---",
             "",
-            f"## 第二部分：{par.title}（供家长阅读）",
+            f"## 第二部分：{sanitize_parent_text(par.title)}（供家长阅读）",
             "",
-            par.warm_overview_zh,
+            sanitize_parent_text(par.warm_overview_zh),
             "",
             "### 孩子本次表现出的亮点",
         ]
     )
     for s in par.child_strengths_zh:
-        lines.append(f"- {s}")
+        lines.append(f"- {sanitize_parent_text(s)}")
 
     lines.extend(["", "### 接下来可以温和关注的方向"])
     for g in par.gentle_focus_areas_zh:
-        lines.append(f"- {g}")
+        lines.append(f"- {sanitize_parent_text(g)}")
 
     lines.extend(["", "### 日常家庭互动小建议"])
     for tip in par.home_activity_tips_zh:
-        lines.append(f"- {tip}")
+        lines.append(f"- {sanitize_parent_text(tip)}")
 
-    lines.extend(["", f"> {par.parent_friendly_note_zh}", "", "---", "", "## 附：可追溯参考文献与指引列表", ""])
-    if draft.reference_bibliography:
-        lines.append("| 引用编号 | 类型 | 标题 | 出处 / DOI |")
-        lines.append("|---|---|---|---|")
-        for ref in draft.reference_bibliography:
-            src_zh = "PubMed 学术文献" if ref.source_type == "pubmed_literature" else "家庭康复指引"
-            lines.append(f"| `{ref.ref_id}` | {src_zh} | {ref.title} | {ref.citation_meta} |")
+    lines.extend(["", f"> {sanitize_parent_text(par.parent_friendly_note_zh)}", "", "---", ""])
+    pubmed_refs = [ref for ref in draft.reference_bibliography if ref.source_type == "pubmed_literature"]
+    home_refs = [ref for ref in draft.reference_bibliography if ref.source_type != "pubmed_literature"]
+
+    lines.extend(["## 附 1：循证医学参考文献（PubMed 同行评议文献）", ""])
+    if pubmed_refs:
+        lines.append("| 引用编号 | 文献标题 | 期刊 / 年份 / DOI |")
+        lines.append("|---|---|---|")
+        for ref in pubmed_refs:
+            lines.append(f"| `{ref.ref_id}` | {ref.title} | {ref.citation_meta} |")
     else:
-        lines.append("_暂无外部引用_")
+        lines.append("_暂无外部学术文献引用_")
+
+    if home_refs:
+        lines.extend(["", "## 附 2：配套家庭互动参考策略（系统内置陪伴模板，非临床诊疗处方）", ""])
+        lines.append("| 策略编号 | 主题 | 适用维度与来源说明 |")
+        lines.append("|---|---|---|")
+        for ref in home_refs:
+            meta_clean = ref.citation_meta.replace("儿童发展与家庭康复通用指引", "系统内置家庭陪伴模板")
+            lines.append(f"| `{ref.ref_id}` | {ref.title} | {meta_clean} |")
 
     lines.append("")
     return "\n".join(lines)

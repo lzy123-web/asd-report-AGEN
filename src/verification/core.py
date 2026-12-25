@@ -38,8 +38,25 @@ def verify_draft_report(draft_report: DraftReport, evidence_bundle: dict[str, An
 
 
 def verify(draft_report: DraftReport, evidence_bundle: dict[str, Any], *,
-           mode: str = "B2", references: dict | None = None, semantic=None) -> VerificationResult:
-    """Compare rules (B0), dimension × modality gate (B1), and claim gate (B2)."""
+           mode: str = "B2", references: dict | None = None, semantic=None,
+           calibrator: Any | None = None) -> VerificationResult:
+    """Verify DraftReport via legacy modes (B0/B1/B2) or Work Point 2 Neuro-Symbolic MoE (`neuro_symbolic`/`ns_offline`)."""
+    if mode in {"neuro_symbolic", "ns_offline"}:
+        from pathlib import Path
+        from .moe_router import make_neuro_symbolic_verifier
+
+        cal_obj = calibrator
+        if cal_obj is None:
+            cal_path = Path(__file__).resolve().parents[2] / "outputs" / "work2" / "conformal_calibrator.json"
+            if cal_path.exists():
+                try:
+                    from .calibration import SplitConformalCalibrator
+                    cal_obj = SplitConformalCalibrator.load(cal_path)
+                except Exception:
+                    cal_obj = None
+        fn, _ = make_neuro_symbolic_verifier(mode=mode, references=references, calibrator=cal_obj)
+        return fn(draft_report, evidence_bundle)
+
     if mode not in {"B0", "B1", "B2", "B1_relaxed"}:
         raise ValueError("unknown verification mode")
     draft = draft_report
@@ -256,7 +273,7 @@ def verify(draft_report: DraftReport, evidence_bundle: dict[str, Any], *,
                     "保留有据的任务观察，将结论限定在当前质量允许的程度。")
 
             if literals:
-                if not is_literature or eids:
+                if (not is_literature or eids) and not loc.startswith("parent_view."):
                     add(loc, atom, "missing_citation", "supported" if direct_cite else "issue",
                         f"量化主张应绑定 [{eid}]。", "在该指标的原句或对应证据列表明确绑定编号。", severity="major")
                 for value, unit, tolerance, before in literals:

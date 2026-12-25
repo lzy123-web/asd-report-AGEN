@@ -1,0 +1,318 @@
+{
+  "base_corpus_count": 1135,
+  "added_audited_count": 24,
+  "final_corpus_count": 1159,
+  "manual_audit_zero_noise_verified": true,
+  "added_papers": [
+    {
+      "ref_id": "Ref-PMID_42034291",
+      "pmid": "42034291",
+      "year": "2026",
+      "journal": "Behavioural brain research",
+      "query_tag": "TASK_CONNECTIVITY_2024_2026",
+      "relevant_dimensions": [
+        "functional_coordination",
+        "resting_baseline"
+      ],
+      "title": "Integrating EEG microstate dynamics in a stacked ensemble for neurodiagnostic ASD assessment"
+    },
+    {
+      "ref_id": "Ref-PMID_42526740",
+      "pmid": "42526740",
+      "year": "2026",
+      "journal": "Biological psychology",
+      "query_tag": "TASK_CONNECTIVITY_2024_2026",
+      "relevant_dimensions": [
+        "perceptual_efficiency",
+        "functional_coordination",
+        "resting_baseline"
+      ],
+      "title": "Atypical sensory processing and altered sensory network connectivity associated with autistic traits in adults"
+    },
+    {
+      "ref_id": "Ref-PMID_43009499",
+      "pmid": "43009499",
+      "year": "2026",
+      "journal": "Translational psychiatry",
+      "query_tag": "TASK_CONNECTIVITY_2024_2026",
+      "relevant_dimensions": [
+        "functional_coordination"
+      ],
+      "title": "EEG functional connectivity as a prognostic biomarker of adaptive function in autistic people"
+    },
+    {
+      "ref_id": "Ref-PMID_39801910",
+      "pmid": "39801910",
+      "year": "2025",
+      "journal": "Cognitive neurodynamics",
+      "query_tag": "TASK_CONNECTIVITY_2024_2026",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "functional_coordination",
+        "gross_motor_laterality",
+        "resting_baseline"
+      ],
+      "title": "Individuals with high autistic traits exhibit altered interhemispheric brain functional connectivity patterns"
+    },
+    {
+      "ref_id": "Ref-PMID_42061047",
+      "pmid": "42061047",
+      "year": "2026",
+      "journal": "NeuroImage. Clinical",
+      "query_tag": "TASK_GONOGO_INHIBITION",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration"
+      ],
+      "title": "Altered neural oscillatory dynamics underlie reduced anticipatory schema use during event segmentation in adolescents with High-Functioning Autism Spectrum disorder"
+    },
+    {
+      "ref_id": "Ref-PMID_42138801",
+      "pmid": "42138801",
+      "year": "2026",
+      "journal": "Journal of autism and developmental disorders",
+      "query_tag": "TASK_GONOGO_INHIBITION",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency"
+      ],
+      "title": "Do ADHD Symptom Clusters Moderate the Association Between Autistic Traits & Error-Related Negativity in Children With and Without Autism?: An EEG/ERP Study"
+    },
+    {
+      "ref_id": "Ref-PMID_30873274",
+      "pmid": "30873274",
+      "year": "2019",
+      "journal": "Molecular autism",
+      "query_tag": "TASK_GONOGO_INHIBITION",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration"
+      ],
+      "title": "Atypical event-related potentials revealed during the passive parts of a Go-NoGo task in autism spectrum disorder: a case-control study"
+    },
+    {
+      "ref_id": "Ref-PMID_28394438",
+      "pmid": "28394438",
+      "year": "2018",
+      "journal": "The European journal of neuroscience",
+      "query_tag": "TASK_GONOGO_INHIBITION",
+      "relevant_dimensions": [
+        "perceptual_efficiency",
+        "cognitive_motor_integration"
+      ],
+      "title": "Stimulus processing and error monitoring in more-able kindergarteners with autism spectrum disorder: a short review and a preliminary Event-Related Potentials study"
+    },
+    {
+      "ref_id": "Ref-PMID_41663918",
+      "pmid": "41663918",
+      "year": "2026",
+      "journal": "Journal of neurodevelopmental disorders",
+      "query_tag": "TASK_GONOGO_INHIBITION+TASK_P300_VISUAL_RT",
+      "relevant_dimensions": [
+        "perceptual_efficiency",
+        "cognitive_motor_integration"
+      ],
+      "title": "A symphony of functioning: exploring the interplay of cognition, movement, and visual demands in adolescents on the autism spectrum using mobile brain-body imaging (MoBI)"
+    },
+    {
+      "ref_id": "Ref-PMID_38298006",
+      "pmid": "38298006",
+      "year": "2024",
+      "journal": "Clinical EEG and neuroscience",
+      "query_tag": "TASK_GONOGO_INHIBITION+TASK_P300_VISUAL_RT+TASK_CONNECTIVITY_2024_2026",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "functional_coordination"
+      ],
+      "title": "Is Visual Prediction Impaired in Adolescents with Autism spectrum Disorder? Event-Related Potentials in a Cued Visual GO/NOGO Task"
+    },
+    {
+      "ref_id": "Ref-PMID_42174407",
+      "pmid": "42174407",
+      "year": "2026",
+      "journal": "Autism research : official journal of the International Society for Autism Research",
+      "query_tag": "TASK_MOTOR_IMITATION_R1",
+      "relevant_dimensions": [
+        "cognitive_motor_integration",
+        "functional_coordination",
+        "gross_motor_laterality"
+      ],
+      "title": "Neural Correlates for Anticipating and Observing Goal-Directed Actions in Autism"
+    },
+    {
+      "ref_id": "Ref-PMID_42723326",
+      "pmid": "42723326",
+      "year": "2026",
+      "journal": "The European journal of neuroscience",
+      "query_tag": "TASK_MOTOR_IMITATION_R1",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "cognitive_motor_integration",
+        "functional_coordination",
+        "gross_motor_laterality"
+      ],
+      "title": "Reduced Motor Preparation and Altered EEG Signatures of Prediction in Autistic Adults"
+    },
+    {
+      "ref_id": "Ref-PMID_42911835",
+      "pmid": "42911835",
+      "year": "2026",
+      "journal": "IEEE transactions on bio-medical engineering",
+      "query_tag": "TASK_MOTOR_IMITATION_R1",
+      "relevant_dimensions": [
+        "cognitive_motor_integration",
+        "functional_coordination",
+        "gross_motor_laterality"
+      ],
+      "title": "Multimodal Analysis of Brain Network Abnormalities in Autism Spectrum Disorder: a Graph Neural Network-based Fusion Investigation of EEG and fNIRS"
+    },
+    {
+      "ref_id": "Ref-PMID_42949794",
+      "pmid": "42949794",
+      "year": "2026",
+      "journal": "Advanced science (Weinheim, Baden-Wurttemberg, Germany)",
+      "query_tag": "TASK_MOTOR_IMITATION_R1",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "functional_coordination"
+      ],
+      "title": "Disrupted Top-Down Modulation as a Mechanism of Impaired Multisensory Processing in Autistic Children"
+    },
+    {
+      "ref_id": "Ref-PMID_40532072",
+      "pmid": "40532072",
+      "year": "2025",
+      "journal": "Journal of cognitive neuroscience",
+      "query_tag": "TASK_MOTOR_IMITATION_R1",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "gross_motor_laterality",
+        "resting_baseline"
+      ],
+      "title": "Resting-state Alpha and Mu Rhythms Change Shape across Development But Lack Diagnostic Sensitivity for Attention-Deficit/Hyperactivity Disorder and Autism"
+    },
+    {
+      "ref_id": "Ref-PMID_42713632",
+      "pmid": "42713632",
+      "year": "2026",
+      "journal": "Journal of neural engineering",
+      "query_tag": "TASK_P300_VISUAL_RT",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "functional_coordination"
+      ],
+      "title": "DynaSPARC: a dynamic single-trial P300 paradigm for assessing motor response capability in autism spectrum disorder"
+    },
+    {
+      "ref_id": "Ref-PMID_36831857",
+      "pmid": "36831857",
+      "year": "2023",
+      "journal": "Brain sciences",
+      "query_tag": "TASK_P300_VISUAL_RT",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency"
+      ],
+      "title": "Machine Learning Enabled P300 Classifier for Autism Spectrum Disorder Using Adaptive Signal Decomposition"
+    },
+    {
+      "ref_id": "Ref-PMID_33100959",
+      "pmid": "33100959",
+      "year": "2020",
+      "journal": "Frontiers in neuroscience",
+      "query_tag": "TASK_P300_VISUAL_RT",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "functional_coordination"
+      ],
+      "title": "BCIAUT-P300: A Multi-Session and Multi-Subject Benchmark Dataset on Autism for P300-Based Brain-Computer-Interfaces"
+    },
+    {
+      "ref_id": "Ref-PMID_36541535",
+      "pmid": "36541535",
+      "year": "2022",
+      "journal": "Journal of neural engineering",
+      "query_tag": "TASK_SERIOUS_GAME",
+      "relevant_dimensions": [
+        "cognitive_motor_integration"
+      ],
+      "title": "A new error-monitoring brain-computer interface based on reinforcement learning for people with autism spectrum disorders"
+    },
+    {
+      "ref_id": "Ref-PMID_26737113",
+      "pmid": "26737113",
+      "year": "2015",
+      "journal": "Annual International Conference of the IEEE Engineering in Medicine and Biology Society. IEEE Engineering in Medicine and Biology Society. Annual International Conference",
+      "query_tag": "TASK_SERIOUS_GAME",
+      "relevant_dimensions": [
+        "functional_coordination"
+      ],
+      "title": "A Step towards EEG-based brain computer interface for autism intervention"
+    },
+    {
+      "ref_id": "Ref-PMID_39163173",
+      "pmid": "39163173",
+      "year": "2024",
+      "journal": "IEEE transactions on neural systems and rehabilitation engineering : a publication of the IEEE Engineering in Medicine and Biology Society",
+      "query_tag": "TASK_SERIOUS_GAME+TASK_CONNECTIVITY_2024_2026",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "functional_coordination"
+      ],
+      "title": "Characterizing Autism Spectrum Disorder Through Fusion of Local Cortical Activation and Global Functional Connectivity Using Game-Based Stimuli and a Mobile EEG System"
+    },
+    {
+      "ref_id": "Ref-PMID_42695260",
+      "pmid": "42695260",
+      "year": "2026",
+      "journal": "Journal of integrative neuroscience",
+      "query_tag": "TASK_TBR_ATTENTION",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration"
+      ],
+      "title": "EEG Analysis of Visual Attention Under Perception of Affective Prosody in Children with Autism Spectrum Disorder"
+    },
+    {
+      "ref_id": "Ref-PMID_26834615",
+      "pmid": "26834615",
+      "year": "2015",
+      "journal": "Frontiers in human neuroscience",
+      "query_tag": "TASK_TBR_ATTENTION",
+      "relevant_dimensions": [
+        "sustained_attention",
+        "perceptual_efficiency",
+        "cognitive_motor_integration",
+        "resting_baseline"
+      ],
+      "title": "Relative Power of Specific EEG Bands and Their Ratios during Neurofeedback Training in Children with Autism Spectrum Disorder"
+    },
+    {
+      "ref_id": "Ref-PMID_41594812",
+      "pmid": "41594812",
+      "year": "2026",
+      "journal": "Brain sciences",
+      "query_tag": "TASK_TBR_ATTENTION+TASK_CONNECTIVITY_2024_2026",
+      "relevant_dimensions": [
+        "functional_coordination",
+        "resting_baseline"
+      ],
+      "title": "Alterations in Multidimensional Functional Connectivity Architecture in Preschool Children with Autism Spectrum Disorder"
+    }
+  ]
+}

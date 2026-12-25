@@ -211,7 +211,7 @@ def run_writer_agent(
         "   - 若输入包含 `intra_session_multi_run`（同次重复多局），须在 `intra_session_dynamics_zh` 中详述重复局数、QC 救援/试次池化情况与热身适应或认知疲劳模式（绑定对应 [E-xx]）；若无重复局则留空字符串；\n"
         "   - 若输入包含 `memory_context`（儿童纵向历史记忆），须在 `longitudinal_comparison_zh` 中基于 [M-xx] 进行**有临床深度的纵向整合解读**：不仅列出数值变化，更要结合 `cross_visit_stitching`（如历史 R2 达标而本次 R3 骤降反映多目标负荷瓶颈、历史 R1/Rest 拼图补齐认知-运动画像）与同任务 ΔZ 变化说明临床含义，并明确标注历史日期与间隔天数；若无历史记忆则留空字符串；\n"
         "2. parent_view（家长通俗视图）：温暖、去标签化、完全面向非专业家长：\n"
-        "   - 【严格去术语与去代码化】家长视图正文（`warm_overview_zh`、`child_strengths_zh`、`gentle_focus_areas_zh`、`home_activity_tips_zh`）严禁出现英文缩写或专业术语（如 TBR、ERD、ERS、dwPLI、IES、P300、Z 分数、ΔZ、robust z、相对功率、潜伏期、四分位距、功能连接等），也严禁在家长视图正文夹杂 `[E-xx]` 或 `[M-xx]` 原始代码编号（仅在 `cited_ref_ids` 填写 `[Ref-HOME_xx]`）；所有脑电与纵向对比均需转译为生活化表达（如“比三天前看得更准、反应更轻快了”）；\n"
+        "   - 【严格去术语与去代码化】家长视图的所有正文字段（`title`、`warm_overview_zh`、`child_strengths_zh`、`gentle_focus_areas_zh`、`home_activity_tips_zh`、`parent_friendly_note_zh`）严禁出现任何英文缩写、脑电/统计专业术语（如 TBR、ERD、ERS、dwPLI、IES、P300、Z 分数、ΔZ、robust z、相对功率、潜伏期、变异系数、四分位距、功能连接等），也严禁夹杂任何 `[E-xx]`、`[M-xx]`、`[Ref-PMID_xxxx]` 或 `[Ref-HOME_xx]` 方括号编号（`Ref-HOME_xx` 编号仅放入元数据字段 `parent_view.cited_ref_ids`，绝对不要写进给家长看的正文句子里！）；所有脑电与纵向对比均须转译为自然生活化表达（如“比三天前看得更准、反应更轻快了”）；\n"
         "   - 先肯定孩子本次游戏中的优势表现，再温和提出可关注方向与 3–4 条具体可执行的家庭互动小建议；\n"
         "   - 若 `memory_context.intervention_followup` 存在上次建议，请先温和呼应孩子较上次的具体进步或未改善之处，再提出**进阶或调整后的全新家庭建议**，严禁机械照搬上次建议原话；\n"
         "【不可违背的红线】\n"
@@ -290,6 +290,11 @@ def run_writer_agent(
         for ref in (knowledge_pack.literature_references + knowledge_pack.home_guidance_references)
     }
     draft.reference_bibliography = [all_refs_map[rid] for rid in rids if rid in all_refs_map]
+
+    # Deterministically strip any leaked [E-xx]/[M-xx]/[Ref-xx] codes or jargon from parent-facing prose
+    from src.agents.parent_sanitizer import sanitize_parent_view_in_place
+
+    sanitize_parent_view_in_place(draft)
     return draft
 
 
@@ -395,8 +400,14 @@ def run_five_agent_trustworthy_pipeline(
     extra_history_prompt: str = "",
     investigation_mode: str = "auto",
     max_investigator_steps: int = 4,
+    refinement_strategy: str = "full_rewrite",
 ) -> dict[str, Any]:
-    """Execute the complete 5-Agent closed-loop pipeline (QC&Scope -> Investigator -> Writer <-> Trust Verifier)."""
+    """Execute the complete 5-Agent closed-loop pipeline (QC&Scope -> Investigator -> Writer <-> Trust Verifier).
+
+    Supports two closed-loop refinement strategies:
+    - `full_rewrite`: legacy whole-report Writer regeneration with critique feedback.
+    - `targeted_patch`: Pillar 4 field-level targeted patching + Monotonic Non-Regression Guard.
+    """
     working_bundle = dict(evidence_bundle)
     if memory_store is not None and child_uid and visit_date and not working_bundle.get("memory_context"):
         from src.memory.memory_retriever import LongitudinalMemoryRetriever
@@ -431,36 +442,61 @@ def run_five_agent_trustworthy_pipeline(
     draft_report: DraftReport | None = None
     verification_result: VerificationResult | None = None
 
-    for round_idx in range(max_revision_rounds + 1):
-        draft_report = run_writer_agent(
-            llm=llm,
-            evidence_bundle=working_bundle,
-            qc_brief=qc_brief,
-            analysis_brief=analysis_brief,
-            knowledge_pack=knowledge_pack,
-            revision_round=round_idx,
-            critique_feedback=critique,
-            extra_history_prompt=extra_history_prompt,
-        )
-        verification_result = run_verifier_agent(
-            draft_report=draft_report,
-            evidence_bundle=working_bundle,
+    def _verify_once(d: DraftReport, ev: dict[str, Any]) -> VerificationResult:
+        return run_verifier_agent(
+            draft_report=d,
+            evidence_bundle=ev,
             verifier_mode=verifier_mode,
             semantic_judge=semantic_judge,
         )
-        audit_trail.append(
-            {
-                "revision_round": round_idx,
-                "passed": verification_result.passed,
-                "overall_trust_score": verification_result.trust_scores.overall_trust_score,
-                "trust_scores": verification_result.trust_scores.model_dump(),
-                "n_claims_checked": verification_result.n_claims_checked,
-                "n_claims_supported": verification_result.n_claims_supported,
-                "n_issues": len(verification_result.issues),
-                "issue_categories": [iss.category for iss in verification_result.issues],
-            }
-        )
+
+    for round_idx in range(max_revision_rounds + 1):
+        patch_diag: dict[str, Any] | None = None
+        if round_idx == 0 or refinement_strategy != "targeted_patch" or draft_report is None or verification_result is None:
+            draft_report = run_writer_agent(
+                llm=llm,
+                evidence_bundle=working_bundle,
+                qc_brief=qc_brief,
+                analysis_brief=analysis_brief,
+                knowledge_pack=knowledge_pack,
+                revision_round=round_idx,
+                critique_feedback=critique,
+                extra_history_prompt=extra_history_prompt,
+            )
+            verification_result = _verify_once(draft_report, working_bundle)
+        else:
+            from src.agents.targeted_refiner import run_targeted_field_patch
+
+            draft_report, verification_result, patch_diag = run_targeted_field_patch(
+                llm=llm,
+                draft_report=draft_report,
+                verification_result=verification_result,
+                evidence_bundle=working_bundle,
+                knowledge_pack=knowledge_pack,
+                verify_fn=_verify_once,
+                revision_round=round_idx,
+            )
+
+        vmeta = verification_result.verifier_metadata or {}
+        audit_entry: dict[str, Any] = {
+            "revision_round": round_idx,
+            "refinement_strategy": refinement_strategy if round_idx > 0 else "initial_draft",
+            "passed": verification_result.passed,
+            "triage_decision": vmeta.get("triage_decision", "PASS" if verification_result.passed else "AUTO_REVISE"),
+            "calibrated_risk_score": vmeta.get("calibrated_risk_score"),
+            "overall_trust_score": verification_result.trust_scores.overall_trust_score,
+            "trust_scores": verification_result.trust_scores.model_dump(),
+            "n_claims_checked": verification_result.n_claims_checked,
+            "n_claims_supported": verification_result.n_claims_supported,
+            "n_issues": len(verification_result.issues),
+            "issue_categories": [iss.category for iss in verification_result.issues],
+        }
+        if patch_diag is not None:
+            audit_entry["patch_diagnostics"] = patch_diag
+        audit_trail.append(audit_entry)
         if verification_result.passed or round_idx >= max_revision_rounds:
+            break
+        if patch_diag is not None and not patch_diag.get("accepted", True):
             break
         critique = verification_result.structured_critique_for_writer
 

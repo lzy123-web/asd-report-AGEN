@@ -260,3 +260,11 @@ d:\Profession\AAA_bishe\asd_eeg_agent\
   4. `get_home_guidance_cards(focus_dimensions, include_low_qc)`：按需拉取中文家庭指导卡 `[Ref-HOME_xx]`。
 - **零幻觉精选与契约兼容**：退出工具循环后，经 `EvidenceInvestigatorSynthesizer` 从**真实检索候选池**精选最贴合个案的 Top-6 文献与家庭指引卡，输出完全兼容既有冻结契约的 `(MultimodalAnalysisBrief, RetrievedKnowledgePack, InvestigationTrace)`，并保留 `investigation_mode` 参数兼容轻量批量回归测试。
 - **系统机制验证与安全边界审计（`experiments/exp6_agentic_investigator_ablation.py` & `docs/phase8_agentic_investigator_report.md`）**：在涵盖跨模态分歧、低质噪声压力、单任务 `R1` 粗大运动、多任务 `R2+R3` 与真实跨日纵向 `ASD_01` 等 5 例真实病例上，全面审计激活维度领域精准匹配率（`100%`）、PMID 编造数（`0`）、家长术语泄露数（`0`）、多步可解释工具取证轨迹与异步生成资源画像。
+
+---
+
+## 11. 工作点二完整实现：神经-符号混合多专家可信核验、共形三档分诊与定向自修正闭环
+
+详见专项架构方案 [plan/work2_trust_verification_plan.md](file:///d:/Profession/AAA_bishe/asd_eeg_agent/plan/work2_trust_verification_plan.md) 与全量实证报告 [docs/work2_neuro_symbolic_verification_report.md](file:///d:/Profession/AAA_bishe/asd_eeg_agent/docs/work2_neuro_symbolic_verification_report.md)：
+- **四大核心技术支柱**：① 类型化原子论断图解构（`claim_decomposer.py`）；② 神经-符号异构 4 专家路由（`symbolic_expert.py` + 本地 `mDeBERTa-v3` 跨语言文献 NLI `nli_literature_expert.py` + 异构 Gemini 语用安全 `pragmatic_safety_expert.py` & 三元一致 `consistency_expert.py` + `moe_router.py`）；③ 严重度指数衰减与 Split-Conformal 三档临床分诊（`calibration.py`，`PASS / AUTO_REVISE / ESCALATE_HUMAN`）；④ 字段级锁定定向局部修补与单调不退化守卫（`src/agents/targeted_refiner.py`）。
+- **四组硕士论文级实证（`Exp-W2-1 ~ Exp-W2-4` & `fig8 ~ fig11`）**：在新建 29 名独立被试 `ASD-TrustBench v2`（216 条）与外部零样本冻结 R3 集（36 条）上全面验证：外部盲测 Micro F1 从旧版 `0.333` 跃升至 **`0.790`**（临床诊断安全召回 `16.7% → 100.0%`）；`ASD-TrustBench v2` 锁定测试集达成 `100%` 召回、`43/45 (95.6%)` 严格配对、`Test ECE = 0.0262`、校准风险 `AUROC = 0.9798`、`0.0%` 缺陷误放；闭环定向修补达成 `100%` 缺陷修复且生成 Token 节省 **`84.9%`**；全仓回归测试 **50/50 全部通过**。

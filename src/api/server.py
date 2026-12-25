@@ -181,8 +181,11 @@ def generate_report_endpoint(req: GenerateReportRequest) -> dict[str, Any]:
 
 @app.post("/api/report/verify")
 def verify_report_endpoint(req: VerifyReportRequest) -> dict[str, Any]:
-    if req.verifier_mode not in {"B0", "B1", "B2"}:
-        raise HTTPException(status_code=400, detail="verifier_mode must be one of B0, B1, B2")
+    if req.verifier_mode not in {"B0", "B1", "B2", "ns_offline", "neuro_symbolic"}:
+        raise HTTPException(
+            status_code=400,
+            detail="verifier_mode must be one of B0, B1, B2, ns_offline, neuro_symbolic",
+        )
     vr: VerificationResult = run_verifier_agent(
         draft_report=req.draft_report,
         evidence_bundle=req.evidence_bundle,

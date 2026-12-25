@@ -2,6 +2,7 @@
 .env
 *.key
 *DP-key*
+*gemini-key*
 
 # Python & caches
 __pycache__/
@@ -18,6 +19,10 @@ outputs/phase1/*
 !outputs/phase2/
 outputs/phase2/*
 !outputs/phase2/asd_eeg_pubmed_corpus.jsonl
+!outputs/phase2/pubmed_task_enrichment_audit.json
+!outputs/work2/
+outputs/work2/*
+!outputs/work2/conformal_calibrator.json
 models/
 *.edf
 *.set

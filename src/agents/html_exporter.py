@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from src.agents.parent_sanitizer import sanitize_parent_text
 from src.agents.schemas import DraftReport
 
 
@@ -164,30 +165,74 @@ def export_interactive_html_report(
         if items_html:
             plots_html = f'<div class="section-box"><h2>诊断可视化图谱</h2><div class="plot-grid">{"".join(items_html)}</div></div>'
 
-    # Optional Work Point 2 verification trust badge
+    # Optional Work Point 2 verification trust badge (with 3-Way Clinical Triage support)
     trust_banner = ""
     if verification_result:
         ts = verification_result.get("trust_scores", {})
+        vmeta = verification_result.get("verifier_metadata") or {}
         overall = round(float(ts.get("overall_trust_score", 0.0)) * 100, 1)
         passed = verification_result.get("passed", False)
+        triage = str(vmeta.get("triage_decision") or ("PASS" if passed else "AUTO_REVISE"))
+        triage_label = {
+            "PASS": "✅ PASS · 自动放行",
+            "AUTO_REVISE": "🛠️ AUTO_REVISE · 需定向自修正",
+            "ESCALATE_HUMAN": "🚨 ESCALATE_HUMAN · 升级临床人工复核",
+        }.get(triage, triage)
+        risk_str = (
+            f" ｜ 校准风险值：<strong>{float(vmeta['calibrated_risk_score']):.3f}</strong>"
+            if vmeta.get("calibrated_risk_score") is not None
+            else ""
+        )
+        banner_cls = "trust-pass" if triage == "PASS" else "trust-warn"
         trust_banner = f"""
-        <div class="trust-banner {'trust-pass' if passed else 'trust-warn'}">
-          <strong>工作点二可信核验状态：</strong>{'已通过' if passed else '待修订'}
-          ｜ 综合可信分：<strong>{overall}%</strong>
+        <div class="trust-banner {banner_cls}">
+          <strong>工作点二可信核验状态：</strong><strong>{html.escape(triage_label)}</strong>
+          （模式：<code>{html.escape(str(vmeta.get('mode', 'B2')))}</code>）
+          ｜ 综合可信分：<strong>{overall}%</strong>{risk_str}
           （数值事实 {round(float(ts.get('numerical_faithfulness', 0))*100,1)}% · 引用覆盖 {round(float(ts.get('citation_coverage', 0))*100,1)}% · 不确定性校准 {round(float(ts.get('uncertainty_and_cross_modal_calibration', 0))*100,1)}% · 临床合规 {round(float(ts.get('clinical_safety_compliance', 0))*100,1)}%）
         </div>
         """
 
     rehab_lis = "".join(f"<li>{_linkify_citations(r)}</li>" for r in pro.rehabilitation_recommendations_zh)
-    strength_lis = "".join(f"<li>{_linkify_citations(s)}</li>" for s in par.child_strengths_zh)
-    focus_lis = "".join(f"<li>{_linkify_citations(g)}</li>" for g in par.gentle_focus_areas_zh)
-    tip_lis = "".join(f"<li>{_linkify_citations(t)}</li>" for t in par.home_activity_tips_zh)
+    # Parent view must NEVER expose [E-xx]/[M-xx]/[Ref-xx] developer codes or EEG jargon
+    strength_lis = "".join(f"<li>{html.escape(sanitize_parent_text(s))}</li>" for s in par.child_strengths_zh)
+    focus_lis = "".join(f"<li>{html.escape(sanitize_parent_text(g))}</li>" for g in par.gentle_focus_areas_zh)
+    tip_lis = "".join(f"<li>{html.escape(sanitize_parent_text(t))}</li>" for t in par.home_activity_tips_zh)
 
-    bib_rows = "".join(
+    pubmed_refs = [r for r in draft.reference_bibliography if r.source_type == "pubmed_literature"]
+    home_refs = [r for r in draft.reference_bibliography if r.source_type != "pubmed_literature"]
+
+    pubmed_rows = "".join(
         f"<tr><td><code>{html.escape(r.ref_id)}</code></td>"
-        f"<td>{'PubMed 学术文献' if r.source_type=='pubmed_literature' else '家庭康复指引'}</td>"
         f"<td>{html.escape(r.title)}</td><td>{html.escape(r.citation_meta)}</td></tr>"
-        for r in draft.reference_bibliography
+        for r in pubmed_refs
+    )
+    home_rows = "".join(
+        f"<tr><td><code>{html.escape(r.ref_id)}</code></td>"
+        f"<td>{html.escape(r.title)}</td>"
+        f"<td>{html.escape(r.citation_meta.replace('儿童发展与家庭康复通用指引', '系统内置家庭陪伴模板'))}</td></tr>"
+        for r in home_refs
+    )
+
+    pubmed_section_html = (
+        f"""<div class="section-box" style="margin-top:16px;">
+      <h2>附 1：循证医学参考文献（PubMed 同行评议文献）</h2>
+      <table><thead><tr><th style="width:170px;">引用编号</th><th>文献标题</th><th style="width:320px;">期刊 / 年份 / DOI</th></tr></thead><tbody>{pubmed_rows}</tbody></table>
+    </div>"""
+        if pubmed_refs
+        else """<div class="section-box" style="margin-top:16px;">
+      <h2>附 1：循证医学参考文献（PubMed 同行评议文献）</h2>
+      <p style="color:var(--muted);margin:0;">本次报告未引用外部 PubMed 学术文献。</p>
+    </div>"""
+    )
+
+    home_section_html = (
+        f"""<div class="section-box" style="margin-top:14px;">
+      <h2>附 2：配套家庭互动参考策略（系统内置陪伴模板，非临床诊疗处方）</h2>
+      <table><thead><tr><th style="width:170px;">策略编号</th><th>主题</th><th style="width:320px;">适用维度与来源说明</th></tr></thead><tbody>{home_rows}</tbody></table>
+    </div>"""
+        if home_refs
+        else ""
     )
 
     lookup_json = json.dumps(ev_lookup, ensure_ascii=False).replace("</", "<\\/")
@@ -285,18 +330,18 @@ def export_interactive_html_report(
 
   <div id="view-parent" class="hidden" style="margin-top:16px;">
     <div class="parent-box">
-      <h2 style="color:#166534;margin-top:0;">{html.escape(par.title)}</h2>
-      <p>{_linkify_citations(par.warm_overview_zh)}</p>
+      <h2 style="color:#166534;margin-top:0;">{html.escape(sanitize_parent_text(par.title))}</h2>
+      <p>{html.escape(sanitize_parent_text(par.warm_overview_zh))}</p>
       <h3>孩子本次表现出的亮点</h3><ul>{strength_lis}</ul>
       <h3>接下来可以温和关注的方向</h3><ul>{focus_lis}</ul>
       <h3>日常家庭互动小建议</h3><ul>{tip_lis}</ul>
-      <p style="color:#475569;font-size:13px;border-top:1px solid #bbf7d0;padding-top:10px;">{html.escape(par.parent_friendly_note_zh)}</p>
+      <p style="color:#475569;font-size:13px;border-top:1px solid #bbf7d0;padding-top:10px;">{html.escape(sanitize_parent_text(par.parent_friendly_note_zh))}</p>
     </div>
   </div>
 
-  <div class="section-box" style="margin-top:16px;">
-    <h2>附：可追溯参考文献与家庭指引</h2>
-    <table><thead><tr><th>编号</th><th>类型</th><th>标题</th><th>出处 / DOI</th></tr></thead><tbody>{bib_rows}</tbody></table>
+  <div id="bib-section">
+    {pubmed_section_html}
+    {home_section_html}
   </div>
 </div>
 
@@ -311,6 +356,8 @@ const EVIDENCE_MAP = {lookup_json};
 function switchView(mode) {{
   document.getElementById('view-pro').classList.toggle('hidden', mode === 'parent');
   document.getElementById('view-parent').classList.toggle('hidden', mode === 'pro');
+  var bib = document.getElementById('bib-section');
+  if (bib) {{ bib.classList.toggle('hidden', mode === 'parent'); }}
   ['pro','parent','both'].forEach(m => document.getElementById('btn-' + m).classList.toggle('active', m === mode));
 }}
 document.addEventListener('click', (e) => {{

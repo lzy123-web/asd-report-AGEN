@@ -24,6 +24,7 @@ import streamlit as st
 
 from src.agents.html_exporter import export_interactive_html_report
 from src.agents.llm_client import UnifiedLLMClient
+from src.agents.parent_sanitizer import sanitize_parent_text
 from src.agents.pipeline import (
     run_five_agent_trustworthy_pipeline,
     run_four_agent_generation_pipeline,
@@ -106,22 +107,33 @@ def discover_demo_cases() -> list[dict[str, Any]]:
 def discover_sample_edfs() -> list[tuple[str, str]]:
     """Locate a few real holdout/stress EDF files for live 300 Hz streaming replay demo."""
     candidates: list[tuple[str, str]] = []
+    seen_paths: set[str] = set()
     manifest_p = PROJECT_ROOT / "outputs" / "phase0" / "dataset_manifest.csv"
     splits_p = PROJECT_ROOT / "outputs" / "phase0" / "subject_splits.json"
     if manifest_p.exists() and splits_p.exists():
         df = pd.read_csv(manifest_p)
         splits = json.loads(splits_p.read_text(encoding="utf-8"))
-        test_ids = set(splits.get("test_subjects", []))
-        sub = df[(df["task"] == "R3") & (df["subject_id"].isin(test_ids))].head(4)
-        for _, row in sub.iterrows():
-            fp = str(row["file_path"])
-            if Path(fp).exists():
-                candidates.append((f"[{row['group']} 留出集] {row['subject_id']} ({Path(fp).name})", fp))
-        noisy = df[df["file_name"].astype(str).str.contains("241106-T9-R3_", na=False)]
-        for _, row in noisy.iterrows():
-            fp = str(row["file_path"])
-            if Path(fp).exists():
-                candidates.append((f"[高噪声压力测试] {row['subject_id']} ({Path(fp).name})", fp))
+        test_ids = set(splits.get("holdout_test_subjects") or splits.get("test_subjects") or [])
+        task_col = "resolved_task" if "resolved_task" in df.columns else "task"
+        path_col = "abs_path" if "abs_path" in df.columns else "file_path"
+        name_col = "filename" if "filename" in df.columns else "file_name"
+
+        if task_col in df.columns and path_col in df.columns:
+            sub = df[(df[task_col] == "R3") & (df["subject_id"].isin(test_ids))]
+            if "format" in df.columns:
+                sub = sub[sub["format"].astype(str).str.lower() == "edf"]
+            for _, row in sub.head(6).iterrows():
+                fp = str(row[path_col])
+                if fp not in seen_paths and fp.lower().endswith(".edf") and Path(fp).exists():
+                    seen_paths.add(fp)
+                    candidates.append((f"[{row['group']} 留出集] {row['subject_id']} ({Path(fp).name})", fp))
+            if name_col in df.columns:
+                noisy = df[df[name_col].astype(str).str.contains("241106-T9-R3", na=False)]
+                for _, row in noisy.iterrows():
+                    fp = str(row[path_col])
+                    if fp not in seen_paths and fp.lower().endswith(".edf") and Path(fp).exists():
+                        seen_paths.add(fp)
+                        candidates.append((f"[高噪声压力测试] {row['subject_id']} ({Path(fp).name})", fp))
     return candidates
 
 
@@ -282,7 +294,7 @@ def main() -> None:
         st.subheader("系统就绪状态")
         st.markdown(f"- **冻结 TD 常模库**：`{', '.join(sorted(norm_models.keys())) or '未加载'}`")
         st.markdown(f"- **PubMed 循证知识库**：`{corpus_n}` 篇（混合 RAG + Cross-Encoder）")
-        st.markdown("- **工作点二可信核验**：✅ 已合入（`v0.1` 离线引擎 `B0/B1/B2`）")
+        st.markdown("- **工作点二可信核验**：✅ 已合入（神经-符号 4 专家 MoE + 共形三档分诊）")
         st.markdown(f"- **DeepSeek API**：{'✅ 已就绪' if api_ready else '⚠️ 未检测到 Key'}")
         st.divider()
 
@@ -726,23 +738,43 @@ def main() -> None:
                 with st.expander("Agent 2 — 多模态神经-行为分析简报", expanded=False):
                     st.json(trace.get("analysis_brief", {}))
 
-                with st.expander("Agent 3 — Hybrid RAG 召回的 PubMed 真实文献与家庭指引", expanded=True):
+                with st.expander("Agent 3 — Hybrid RAG 召回的 PubMed 循证文献与配套家庭策略", expanded=True):
                     kp = trace.get("knowledge_pack", {})
-                    refs = kp.get("literature_references", []) + kp.get("home_guidance_references", [])
-                    if not refs:
-                        refs = kp.get("retrieved_refs", [])
-                    if refs:
+                    all_refs = kp.get("literature_references", []) + kp.get("home_guidance_references", [])
+                    if not all_refs:
+                        all_refs = kp.get("retrieved_refs", [])
+                    lit_refs = [r for r in all_refs if r.get("source_type") == "pubmed_literature"]
+                    home_refs = [r for r in all_refs if r.get("source_type") != "pubmed_literature"]
+                    if lit_refs:
+                        st.markdown("**① PubMed 同行评议文献（供专业视图循证引用）**")
                         st.dataframe(
                             pd.DataFrame(
                                 [
                                     {
-                                        "文献编号": r["ref_id"],
-                                        "来源类型": r["source_type"],
-                                        "标题": r["title"],
-                                        "期刊/年份/PMID/DOI": r["citation_meta"],
+                                        "引用编号": r["ref_id"],
+                                        "文献标题": r["title"],
+                                        "期刊/年份/DOI": r["citation_meta"],
                                         "核心循证要点": r["key_evidence_summary"],
                                     }
-                                    for r in refs
+                                    for r in lit_refs
+                                ]
+                            ),
+                            use_container_width=True,
+                        )
+                    if home_refs:
+                        st.markdown("**② 配套家庭互动策略模板（系统内置，供家长视图安全参考）**")
+                        st.dataframe(
+                            pd.DataFrame(
+                                [
+                                    {
+                                        "策略编号": r["ref_id"],
+                                        "主题": r["title"],
+                                        "适用维度与来源说明": r["citation_meta"].replace(
+                                            "儿童发展与家庭康复通用指引", "系统内置家庭陪伴模板"
+                                        ),
+                                        "核心建议要点": r["key_evidence_summary"],
+                                    }
+                                    for r in home_refs
                                 ]
                             ),
                             use_container_width=True,
@@ -751,24 +783,28 @@ def main() -> None:
                 st.info("当前案例尚未生成报告（多任务新案例可点击上方按钮触发 DeepSeek 实时生成，或在侧边栏切换含缓存报告的演示案例）。")
 
             st.divider()
-            st.subheader("Agent 5 · 工作点二：报告可信核验引擎（Trust Verifier v0.1 已合入）")
+            st.subheader("Agent 5 · 工作点二：神经-符号混合多专家可信核验与共形三档分诊引擎")
             vc1, vc2 = st.columns([1.3, 1.0])
             with vc1:
                 if draft is not None:
                     v_mode = st.selectbox(
-                        "选择工作点二核验消融模式",
-                        options=["B2", "B1", "B0"],
+                        "选择工作点二核验引擎 / 消融模式",
+                        options=["neuro_symbolic", "ns_offline", "B2", "B1", "B0"],
                         index=0,
                         format_func=lambda m: {
-                            "B2": "B2 — 单条主张级完整门控（默认）",
-                            "B1": "B1 — 维度 × 模态级门控",
-                            "B0": "B0 — 基础规则对照",
+                            "neuro_symbolic": "Neuro-Symbolic MoE — 4 专家混合路由 + 本地 NLI + 异构 Gemini + 共形三档分诊（完整版）",
+                            "ns_offline": "NS-Offline — 符号专家 + 本地跨语言 mDeBERTa-v3 NLI（纯离线 0 API）",
+                            "B2": "B2 — 旧版纯符号主张门控基线",
+                            "B1": "B1 — 旧版维度 × 模态门控基线",
+                            "B0": "B0 — 基础正则对照基线",
                         }[m],
                     )
-                    if st.button("🛡️ 立即运行工作点二可信核验（毫秒级离线引擎）", type="primary"):
-                        vr = run_verifier_agent(draft, ev, verifier_mode=v_mode)
+                    if st.button("🛡️ 立即运行工作点二可信核验", type="primary"):
+                        with st.spinner(f"正在运行 {v_mode} 核验引擎..."):
+                            vr = run_verifier_agent(draft, ev, verifier_mode=v_mode)
                         st.session_state["active_verification"] = vr.model_dump()
-                        st.success(f"已完成 {v_mode} 模式核验（核查 {vr.n_claims_checked} 条主张，支持 {vr.n_claims_supported} 条，检出 {len(vr.issues)} 条问题）！")
+                        triage_s = (vr.verifier_metadata or {}).get("triage_decision", "PASS" if vr.passed else "AUTO_REVISE")
+                        st.success(f"已完成 `{v_mode}` 核验（分诊={triage_s}，核查 {vr.n_claims_checked} 条主张，检出 {len(vr.issues)} 条问题）！")
 
                     pre = run_lightweight_citation_and_scope_precheck(draft, ev)
                     if pre["passed"]:
@@ -793,11 +829,22 @@ def main() -> None:
             if st.session_state.get("active_verification"):
                 ver = st.session_state["active_verification"]
                 ts = ver.get("trust_scores", {})
-                status_str = "✅ 通过放行阈值" if ver.get("passed") else "⚠️ 触发拦截 / 需人工或 Writer 修订"
+                vmeta = ver.get("verifier_metadata") or {}
+                triage = vmeta.get("triage_decision", "PASS" if ver.get("passed") else "AUTO_REVISE")
+                triage_badge = {
+                    "PASS": "✅ PASS（自动放行）",
+                    "AUTO_REVISE": "🛠️ AUTO_REVISE（定向自修正）",
+                    "ESCALATE_HUMAN": "🚨 ESCALATE_HUMAN（升级人工临床复核）",
+                }.get(triage, triage)
+                risk_txt = (
+                    f" ｜ `校准风险: {float(vmeta['calibrated_risk_score']):.3f}`"
+                    if vmeta.get("calibrated_risk_score") is not None
+                    else ""
+                )
                 st.markdown(
-                    f"##### 工作点二核验结果：{status_str} &nbsp;&nbsp; "
-                    f"`模式: {ver.get('verifier_metadata', {}).get('mode', 'B2')}` &nbsp; "
-                    f"`核查主张: {ver.get('n_claims_supported', 0)}/{ver.get('n_claims_checked', 0)} 支持`"
+                    f"##### 工作点二核验分诊：{triage_badge} &nbsp;&nbsp; "
+                    f"`模式: {vmeta.get('mode', 'B2')}` &nbsp; "
+                    f"`核查主张: {ver.get('n_claims_supported', 0)}/{ver.get('n_claims_checked', 0)} 支持`{risk_txt}"
                 )
                 m1, m2, m3, m4, m5 = st.columns(5)
                 m1.metric("综合可信分", f"{float(ts.get('overall_trust_score', 0))*100:.1f}%")
@@ -805,11 +852,25 @@ def main() -> None:
                 m3.metric("证据引用覆盖", f"{float(ts.get('citation_coverage', 0))*100:.1f}%")
                 m4.metric("不确定性校准", f"{float(ts.get('uncertainty_and_cross_modal_calibration', 0))*100:.1f}%")
                 m5.metric("临床安全合规", f"{float(ts.get('clinical_safety_compliance', 0))*100:.1f}%")
+                if vmeta.get("expert_check_counts"):
+                    exp_rows = [
+                        {
+                            "专家模块": ek,
+                            "核查项数": vmeta["expert_check_counts"].get(ek, 0),
+                            "检出缺陷数": vmeta.get("expert_issue_counts", {}).get(ek, 0),
+                            "耗时(ms)": vmeta.get("expert_latencies_ms", {}).get(ek, "--"),
+                        }
+                        for ek in vmeta["expert_check_counts"]
+                    ]
+                    with st.expander("4 专家核验分工与路由耗时明细（MoE Audit Trace）", expanded=False):
+                        st.dataframe(pd.DataFrame(exp_rows), use_container_width=True)
+                        if vmeta.get("literature_cascade"):
+                            st.json(vmeta["literature_cascade"])
                 if ver.get("issues"):
                     st.markdown("###### 检出问题清单（Issues）")
                     st.dataframe(pd.DataFrame(ver["issues"]), use_container_width=True)
                 if ver.get("structured_critique_for_writer"):
-                    with st.expander("结构化修订意见（Critique for Writer Agent）", expanded=False):
+                    with st.expander("结构化修订意见（Critique for Writer / Targeted Patcher）", expanded=False):
                         st.text(ver["structured_critique_for_writer"])
 
     # ================= TAB 4 =================
@@ -845,48 +906,46 @@ def main() -> None:
             if draft is None:
                 st.warning("当前案例还没有生成的双视图报告。请前往 **Tab 3** 点击“调用 DeepSeek 实时运行 4-Agent 生成管线”，或在左侧边栏选择已缓存报告的演示案例。")
             else:
-                # Interactive provenance lookup widget
-                st.subheader("🔍 交互式 `[E-xx]` / `[M-xx]` / `[Ref-xx]` 原始证据、纵向记忆与文献反查器")
-                ev_map = {it["evidence_id"]: it for it in ev.get("evidence_items", [])}
-                mem_map = {m["memory_id"]: m for m in (ev.get("memory_context") or {}).get("memory_items", [])}
-                ref_map = {r.ref_id: r for r in draft.reference_bibliography}
-                all_keys = list(ev_map.keys()) + list(mem_map.keys()) + list(ref_map.keys())
-                sel_key = st.selectbox(
-                    "选择报告中任意证据、记忆或文献编号，即时溯源底层真值 / 历史记录 / PubMed 文献详情",
-                    options=all_keys,
-                    format_func=lambda k: (
-                        f"[{k}] {ev_map[k]['name_zh']} ({ev_map[k]['value']} {ev_map[k]['unit']})"
-                        if k in ev_map
-                        else (
-                            f"[{k}] (历史记忆/{mem_map[k]['freshness_tier']}) {mem_map[k]['name_zh']}"
-                            if k in mem_map
-                            else f"[{k}] {ref_map[k].title[:65]}"
-                        )
-                    ),
-                )
-                if sel_key in ev_map:
-                    it = ev_map[sel_key]
-                    nm = it.get("normative", {})
-                    c1, c2, c3, c4 = st.columns(4)
-                    c1.metric("实测真值", f"{it['value']} {it['unit']}")
-                    c2.metric("置信度等级", it["confidence"])
-                    c3.metric("稳健表现 Z 分", f"{nm.get('signed_performance_z', '--')}")
-                    c4.metric("TD 百分位", f"{nm.get('percentile_est', '--')}%" if nm.get("percentile_est") is not None else "--")
-                    st.caption(f"维度：`{it['dimension']}` ｜ 模态：`{it['modality']}` ｜ 置信原因：`{it['confidence_reason']}` ｜ 常模信息：`{nm}`")
-                elif sel_key in mem_map:
-                    m = mem_map[sel_key]
-                    st.info(
-                        f"**[{m['memory_id']}] {m['name_zh']}**（来源访问：`{m['source_visit_id']}`，日期：`{m['source_visit_date']}`，距今 `{m['days_ago']}` 天，时效等级：`{m['freshness_tier']}`）\n\n"
-                        f"{m['summary_zh']}"
-                    )
-                elif sel_key in ref_map:
-                    r = ref_map[sel_key]
-                    st.info(f"**{r.title}**\n\n来源元数据：`{r.citation_meta}`\n\n核心循证摘要：{r.key_evidence_summary}")
-
-                st.divider()
-                # Dual view switcher
+                # Dual view switcher — keep developer [E-xx]/[M-xx]/[Ref-xx] provenance lookup strictly inside Professional View!
                 v_pro, v_par = st.tabs(["🩺 专业评估视图（供康复师 / 研究者）", "💛 家长友好视图（温和、去术语）"])
                 with v_pro:
+                    with st.expander("🔍 交互式 `[E-xx]` / `[M-xx]` / `[Ref-xx]` 原始证据、纵向记忆与文献反查器", expanded=False):
+                        ev_map = {it["evidence_id"]: it for it in ev.get("evidence_items", [])}
+                        mem_map = {m["memory_id"]: m for m in (ev.get("memory_context") or {}).get("memory_items", [])}
+                        ref_map = {r.ref_id: r for r in draft.reference_bibliography}
+                        all_keys = list(ev_map.keys()) + list(mem_map.keys()) + list(ref_map.keys())
+                        sel_key = st.selectbox(
+                            "选择报告中任意证据、记忆或文献编号，即时溯源底层真值 / 历史记录 / PubMed 文献详情",
+                            options=all_keys,
+                            format_func=lambda k: (
+                                f"[{k}] {ev_map[k]['name_zh']} ({ev_map[k]['value']} {ev_map[k]['unit']})"
+                                if k in ev_map
+                                else (
+                                    f"[{k}] (历史记忆/{mem_map[k]['freshness_tier']}) {mem_map[k]['name_zh']}"
+                                    if k in mem_map
+                                    else f"[{k}] {ref_map[k].title[:65]}"
+                                )
+                            ),
+                        )
+                        if sel_key in ev_map:
+                            it = ev_map[sel_key]
+                            nm = it.get("normative", {})
+                            c1, c2, c3, c4 = st.columns(4)
+                            c1.metric("实测真值", f"{it['value']} {it['unit']}")
+                            c2.metric("置信度等级", it["confidence"])
+                            c3.metric("稳健表现 Z 分", f"{nm.get('signed_performance_z', '--')}")
+                            c4.metric("TD 百分位", f"{nm.get('percentile_est', '--')}%" if nm.get("percentile_est") is not None else "--")
+                            st.caption(f"维度：`{it['dimension']}` ｜ 模态：`{it['modality']}` ｜ 置信原因：`{it['confidence_reason']}` ｜ 常模信息：`{nm}`")
+                        elif sel_key in mem_map:
+                            m = mem_map[sel_key]
+                            st.info(
+                                f"**[{m['memory_id']}] {m['name_zh']}**（来源访问：`{m['source_visit_id']}`，日期：`{m['source_visit_date']}`，距今 `{m['days_ago']}` 天，时效等级：`{m['freshness_tier']}`）\n\n"
+                                f"{m['summary_zh']}"
+                            )
+                        elif sel_key in ref_map:
+                            r = ref_map[sel_key]
+                            st.info(f"**{r.title}**\n\n来源元数据：`{r.citation_meta}`\n\n核心循证摘要：{r.key_evidence_summary}")
+
                     pro = draft.professional_view
                     st.subheader(pro.title)
                     st.markdown(f"**综合摘要**：{pro.executive_summary_zh}")
@@ -921,18 +980,18 @@ def main() -> None:
 
                 with v_par:
                     par = draft.parent_view
-                    st.subheader(par.title)
-                    st.markdown(par.warm_overview_zh)
+                    st.subheader(sanitize_parent_text(par.title))
+                    st.markdown(sanitize_parent_text(par.warm_overview_zh))
                     st.markdown("#### 🌟 孩子在游戏中的亮点与优势")
                     for s in par.child_strengths_zh:
-                        st.markdown(f"- {s}")
+                        st.markdown(f"- {sanitize_parent_text(s)}")
                     st.markdown("#### 🌱 接下来可以温和关注和练习的方向")
                     for g in par.gentle_focus_areas_zh:
-                        st.markdown(f"- {g}")
+                        st.markdown(f"- {sanitize_parent_text(g)}")
                     st.markdown("#### 🏠 家庭趣味陪伴与日常小练习建议")
                     for t in par.home_activity_tips_zh:
-                        st.markdown(f"- {t}")
-                    st.info(par.parent_friendly_note_zh)
+                        st.markdown(f"- {sanitize_parent_text(t)}")
+                    st.info(sanitize_parent_text(par.parent_friendly_note_zh))
 
                 st.divider()
                 st.subheader("📤 一键导出报告（交互式 HTML / PDF 打印 / Markdown / JSON）")

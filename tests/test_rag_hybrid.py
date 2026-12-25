@@ -19,7 +19,7 @@ REPORTS_DIR = PROJECT_ROOT / "outputs" / "phase2" / "reports"
 def test_dimension_coverage_includes_r1_and_rest_and_home_cards() -> None:
     """Corpus must dynamically tag R1 (gross_motor_laterality) and Rest (resting_baseline) papers & home cards."""
     retriever = ClinicalKnowledgeRetriever(CORPUS_PATH, default_mode="tfidf_only")
-    assert len(retriever.records) == 1135
+    assert len(retriever.records) >= 1135
 
     r1_docs = [r for r in retriever.records if "gross_motor_laterality" in r["relevant_dimensions"]]
     rest_docs = [r for r in retriever.records if "resting_baseline" in r["relevant_dimensions"]]
@@ -64,9 +64,12 @@ def test_clinical_noise_filter_blocks_sleep_epilepsy_kawasaki_unless_queried() -
     sleep_rec = retriever.get_reference_by_id("Ref-PMID_31204192")  # slow-spindle sleep EEG
     nrem_rec = retriever.get_reference_by_id("Ref-PMID_29971757")  # non-REM sleep EEG
     kd_rec = retriever.get_reference_by_id("Ref-PMID_36680389")  # Kawasaki disease
-    assert sleep_rec and nrem_rec and kd_rec
+    cbd_rec = retriever.get_reference_by_id("Ref-PMID_41378349")  # Cannabidiol drug metabolite trial
+    fxs_rec = retriever.get_reference_by_id("Ref-PMID_41051455")  # Fragile X syndrome
+    dog_rec = retriever.get_reference_by_id("Ref-PMID_39257367")  # Shank3 mutant dogs
+    assert sleep_rec and nrem_rec and kd_rec and cbd_rec and fxs_rec and dog_rec
 
-    for rec in (sleep_rec, nrem_rec, kd_rec):
+    for rec in (sleep_rec, nrem_rec, kd_rec, cbd_rec, fxs_rec, dog_rec):
         is_ex, mult, _ = classify_clinical_noise(rec, "autism cognitive-motor attention p300 eeg")
         assert is_ex is True and mult == 0.0
 

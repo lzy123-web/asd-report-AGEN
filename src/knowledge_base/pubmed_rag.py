@@ -165,11 +165,23 @@ _EPILEPSY_BODY_RE = re.compile(
     re.IGNORECASE,
 )
 _ANIMAL_MODEL_RE = re.compile(
-    r"\b(rat\s+model|mouse\s+model|mice|rodent\w*|murine|zebrafish|macaque\w*|valproic\s+acid\s+model|btbr\s+mice|shank3\s+mice|rats\b)\b",
+    r"\b(rat\s+model|mouse\s+model|mice|rodent\w*|murine|zebrafish|macaque\w*|valproic\s+acid\s+model|btbr\s+mice|shank3\s+mice|mutant\s+dogs?|rats\b)\b",
     re.IGNORECASE,
 )
 _OFFTARGET_DISEASE_TITLE_RE = re.compile(
     r"\b(kawasaki|alzheimer\w*|parkinson\w*|schizophren\w*|dementia|stroke|migraine|tinnitus|major\s+depress\w*|bipolar\s+disorder|multiple\s+sclerosis|huntington|glioma|brain\s+tumor)\b",
+    re.IGNORECASE,
+)
+_PHARMA_TRIAL_TITLE_RE = re.compile(
+    r"\b(cannabidiol|cannabis|cbd|bumetanide|oxytocin|arbaclofen|memantine|risperidone|aripiprazole|suramin|"
+    r"balovaptan|vasopressin|spg601|methylphenidate|atomoxetine|guanfacine|sulforaphane|melatonin|"
+    r"folinic\s+acid|leucovorin|probiotic\w*|microbiota|blood\s+metabolite\w*|ketamine|baclofen|"
+    r"serotonin\s+1a|nlx-101|pharmacolog\w*|antipsychotic\w*)\b",
+    re.IGNORECASE,
+)
+_SYNDROMIC_TITLE_RE = re.compile(
+    r"\b(fragile\s*x|\bfxs\b|rett\s+syndrome|tuberous\s+sclerosis|angelman|phelan-mcdermid|"
+    r"dup15q|syngap1|shank3|scn2a|cdkl5|dyrk1a|down\s+syndrome|williams\s+syndrome|prader-willi|22q11)\b",
     re.IGNORECASE,
 )
 _ASD_MENTION_RE = re.compile(r"\b(autis\w*|asd)\b", re.IGNORECASE)
@@ -218,6 +230,8 @@ def classify_clinical_noise(
     query_wants_sleep = bool(re.search(r"\b(sleep|spindle|insomnia|nrem|polysomnograph)\b", query_blob_lower))
     query_wants_epilepsy = bool(re.search(r"\b(epilep|seizure|ictal|interictal)\b", query_blob_lower))
     query_wants_animal = bool(re.search(r"\b(mouse|mice|rat|rodent|animal)\b", query_blob_lower))
+    query_wants_pharma = bool(re.search(r"\b(drug|medication|pharmac|cannabidiol|oxytocin|probiotic|memantine)\b", query_blob_lower))
+    query_wants_syndromic = bool(re.search(r"\b(fragile\s*x|fxs|rett|tuberous\s+sclerosis|syngap1|shank3|scn2a|phelan)\b", query_blob_lower))
 
     # 1. Sleep EEG noise
     if not query_wants_sleep:
@@ -244,6 +258,16 @@ def classify_clinical_noise(
     has_asd_in_title = bool(_ASD_MENTION_RE.search(title))
     if not has_asd_in_title and _OFFTARGET_DISEASE_TITLE_RE.search(title):
         reasons.append("offtarget_disease_title")
+        return True, 0.0, reasons
+
+    # 5. Pharmacological / drug / supplement trial noise (irrelevant to non-drug game EEG assessment)
+    if not query_wants_pharma and _PHARMA_TRIAL_TITLE_RE.search(title):
+        reasons.append("pharma_trial_title")
+        return True, 0.0, reasons
+
+    # 6. Monogenic / syndromic primary disorder noise (e.g., Fragile X, Tuberous Sclerosis, SYNGAP1)
+    if not query_wants_syndromic and _SYNDROMIC_TITLE_RE.search(title):
+        reasons.append("syndromic_disorder_title")
         return True, 0.0, reasons
 
     # Soft de-weighting for secondary mentions or non-ASD title focus
